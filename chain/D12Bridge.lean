@@ -2,49 +2,50 @@ import Mathlib
 import Conjectures.Goldbach.Li2026Chain.PaperImpliesFrozen
 
 /-!
-# Bridge: `D_{1,2}` vs the platform's `W`
+# Li 2026 Thm 1.1 and the frozen proposition: the `D_{1,2}` bridge
 
-Independent verification (produced by a second AI, then recompiled here) of the
-one-element gap between the paper's counter and the platform's set:
+`Li2026PaperImpliesFrozen.lean` states `paperThm` as a lower bound for `W`, but the paper's
+Theorem 1.1 (`main.tex:115-119`) is about the counter `D_{1,2}` of eq. (1) (`main.tex:97`):
 
-* `D_{1,2}` (paper eq. (1), `main.tex:97`): `p <= N` prime, `N - p = P_2`;
-  `1` **is** a `P_2` (zero prime factors), so `p = N - 1` counts.
-* `W` (platform statement): `N = p + r*q` with `q` prime, hence `N - p >= 2`,
-  so `p = N - 1` does **not** count.
+* `D_{1,2}(N) = |{p <= N : p prime, N - p = P_2}|`, where `P_2` is "at most two prime
+  factors, counted with multiplicity".  `1` is a `P_2` (zero prime factors), so `p = N - 1`
+  **is** counted in `D_{1,2}`.
+* `W N` (platform frozen statement) requires `N = p + r * q` with `q` prime, hence
+  `N - p >= 2`: `p = N - 1` is **not** counted.
 
-Consequently `D_{1,2}` and `W` differ by at most one element, and the direction
-needed to transfer a lower bound is `D12 N <= W N + 1`, proved below as
-`D12_le_W_succ`. Both directions are machine-checked, no `sorry`, no `axiom`.
+The two counts therefore differ by at most the single element `p = N - 1`.  This file makes
+that precise in both directions:
+
+* `W_le_D12 : W N <= D12 N` (the `W` set is contained in the `D_{1,2}` set);
+* `D12_le_W_succ : D12 N <= W N + 1` (the only possible extra element is `p = N - 1`).
+
+The direction needed to derive the frozen statement from the paper is the second one.  The
+resulting constant loss is `1`, which is absorbed by `eps * theta N` because `theta` is
+unbounded (`Li2026.theta_unbounded`, proved in `Li2026PaperImpliesFrozen.lean`).  Hence
+
+`paperThmHonest` (the faithful encoding of Thm 1.1, about `D_{1,2}`) implies `Frozen`.
+
+No `sorry`, no `axiom`.
 -/
 
-/-!
-# 独立复核 Q1：`D_{1,2}` 与 `W` 的精确关系
-
-`Li2026PaperImpliesFrozen.lean` 把 `paperThm` 写成关于 `W` 的下界，但论文 Thm 1.1
-是关于 `D_{1,2}` 的。二者**不是同一集合**：
-
-* `D_{1,2}`（`main.tex:95-98`）：`p ≤ N` 素数，`N-p = P_2`，其中 `P_2` = 至多 2 个素因子（计重数）。
-  **`1` 是 `P_2`**（零个素因子），故 `p = N-1` 计入 `D_{1,2}`。
-* `W`（平台原文）：`N = p + r*q`，`q` 素数 ⇒ `N - p ≥ 2`，**`p = N-1` 不计入**。
-
-因此 `W` 与 `D_{1,2}` 差恰好至多一个元素。方向至关重要：
-要由 `D_{1,2}` 的下界推出 `W` 的下界，需要的是 `D12 N ≤ W N + 1`。
-本文件证明这两个方向的精确刻画。
--/
-
-open Li2026
+open Filter
 open scoped BigOperators
 
-namespace Li2026Chain
+namespace Li2026
 
-/-- 论文 `D_{1,2}`：`p ≤ N` 素数，`N-p = 1` 或 `N-p` 素数或 `N-p = r*q`（r,q 素数）。 -/
+/-- The paper's counter `D_{1,2}` (eq. (1), `main.tex:97`): primes `p <= N` such that `N - p`
+is `1`, a prime, or a product of two primes.
+
+For `N - p = r * q` we may assume `r <= q` (canonical representation), so this is exactly the
+paper's `N - p = P_2`.  (The `r = 1` case, i.e. `N - p` prime, is listed separately so that
+membership is decided by a decidable predicate.) -/
 noncomputable def D12 (N : ℕ) : ℕ := by
   classical
   exact ((Finset.range (N + 1)).filter (fun p : ℕ =>
     p.Prime ∧ (N - p = 1 ∨ (N - p).Prime ∨
       ∃ r q : ℕ, r.Prime ∧ q.Prime ∧ r ≤ q ∧ N - p = r * q))).card
 
-/-- 方向一：`W N ≤ D12 N`（`W` 是 `D_{1,2}` 的子集计数）。 -/
+/-- Direction one: `W N <= D12 N`; every `p` counted by `W` is also counted by `D_{1,2}`. -/
 theorem W_le_D12 (N : ℕ) : W N ≤ D12 N := by
   classical
   unfold W D12
@@ -60,11 +61,11 @@ theorem W_le_D12 (N : ℕ) : W N ≤ D12 N := by
       exact hq))
   · exact Or.inr (Or.inr ⟨r, q, hrp, hq, hle, by omega⟩)
 
-/-- 方向二（关键）：`D12 N ≤ W N + 1`。
-唯一可能不落入 `W` 的 `p` 是 `N - p = 1`，即 `p = N-1`，至多一个元素。 -/
+/-- Direction two (the key one): `D12 N <= W N + 1`.  The only possible `p` counted by
+`D_{1,2}` but not by `W` is the one with `N - p = 1`, i.e. `p = N - 1`. -/
 theorem D12_le_W_succ (N : ℕ) : D12 N ≤ W N + 1 := by
   classical
-  -- 关键包含：A \ B ⊆ {p : N - p = 1}
+  -- Key inclusion: `D_{1,2} \ W ⊆ {N - 1}`.
   have hsub : ∀ p : ℕ, p.Prime → p ≤ N →
       (N - p = 1 ∨ (N - p).Prime ∨ ∃ r q : ℕ, r.Prime ∧ q.Prime ∧ r ≤ q ∧ N - p = r * q) →
       p ∉ ((Finset.range (N + 1)).filter (fun p : ℕ =>
@@ -73,7 +74,7 @@ theorem D12_le_W_succ (N : ℕ) : D12 N ≤ W N + 1 := by
     intro p hprime hle hcond hnotB
     rcases hcond with h1 | hprime_np | ⟨r, q, hr, hq, hqr, hN⟩
     · exact h1
-    · -- N - p 素数：取 r = 1, q = N - p
+    · -- `N - p` is prime: take `r = 1`, `q = N - p`.
       exfalso; apply hnotB
       simp only [Finset.mem_filter, Finset.mem_range, hprime, true_and]
       have hlt : p < N + 1 := by omega
@@ -86,13 +87,13 @@ theorem D12_le_W_succ (N : ℕ) : D12 N ≤ W N + 1 := by
           intro hc; rw [hc] at hprime_np; exact absurd hprime_np (by decide)
         omega
       omega
-    · -- N - p = r*q
+    · -- `N - p = r * q`
       exfalso; apply hnotB
       simp only [Finset.mem_filter, Finset.mem_range, hprime, true_and]
       have hlt : p < N + 1 := by omega
       simp only [hlt, true_and]
       exact ⟨r, q, Or.inr hr, hq, hqr, by omega⟩
-  -- A ⊆ B ∪ {N-1}
+  -- `D_{1,2} ⊆ W ∪ {N - 1}`
   unfold D12 W
   have hAB : ((Finset.range (N + 1)).filter (fun p : ℕ =>
       p.Prime ∧ (N - p = 1 ∨ (N - p).Prime ∨
@@ -125,7 +126,36 @@ theorem D12_le_W_succ (N : ℕ) : D12 N ≤ W N + 1 := by
           p.Prime ∧ ∃ r q : ℕ, (r = 1 ∨ r.Prime) ∧ q.Prime ∧ r ≤ q ∧ N = p + r * q)).card + 1 := by
         rw [Finset.card_singleton]
 
-end Li2026Chain
+/-! ## The faithful form of Theorem 1.1 and its implication -/
 
-#print axioms Li2026Chain.W_le_D12
-#print axioms Li2026Chain.D12_le_W_succ
+/-- The faithful encoding of paper Thm 1.1 (`main.tex:115-119`): the bound is about the
+paper's counter `D_{1,2}` (eq. (1), `main.tex:97`), not about `W`. -/
+def paperThmHonest : Prop :=
+  ∀ᶠ N : ℕ in atTop, Even N → (19728 / 10000 : ℝ) * theta N ≤ (D12 N : ℝ)
+
+/-- **The faithful paper statement implies the frozen proposition.**
+
+`D12 N <= W N + 1` (`D12_le_W_succ`) gives `W N >= D12 N - 1`, and the loss of `1` is absorbed
+by `eps * theta N` because `theta N -> +infinity` (`Li2026.theta_unbounded`).  No extra
+hypothesis is needed. -/
+theorem honest_implies_frozen (h : paperThmHonest) : Frozen := by
+  intro ε hε
+  obtain ⟨N₁, hN₁⟩ := theta_unbounded (1 / ε)
+  have hN₁' : ∀ᶠ N : ℕ in atTop, 1 ≤ ε * theta N := by
+    refine eventually_atTop.mpr ⟨N₁, fun N hN => ?_⟩
+    have hM := hN₁ N hN
+    have := (div_le_iff₀ hε).mp hM
+    nlinarith
+  obtain ⟨N₂, hN₂⟩ := eventually_atTop.mp h
+  obtain ⟨N₃, hN₃⟩ := eventually_atTop.mp hN₁'
+  refine eventually_atTop.mpr ⟨max N₂ N₃, fun N hN hEven => ?_⟩
+  have hD := hN₂ N (le_of_max_le_left hN) hEven
+  have hE := hN₃ N (le_of_max_le_right hN)
+  have hW : (D12 N : ℝ) ≤ (W N : ℝ) + 1 := by
+    exact_mod_cast D12_le_W_succ N
+  have hconst : (19728 / 10000 : ℝ) = 1233 / 625 := by norm_num
+  have hstep : (1233 / 625 - ε) * theta N + 1 ≤ (19728 / 10000 : ℝ) * theta N := by
+    rw [hconst]; linarith
+  linarith
+
+end Li2026
