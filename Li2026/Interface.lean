@@ -163,6 +163,7 @@ theorem S1of_eq_sum_indicator (N : ℕ) :
   unfold S1of
   rw [S_R_eq_sum_indicator]
   push_cast
+  rfl
 
 /-- The same definition-level check for `S₂`. -/
 theorem S2of_eq_sum_indicator (N : ℕ) :
@@ -172,5 +173,6 @@ theorem S2of_eq_sum_indicator (N : ℕ) :
   unfold S2of
   rw [S_R_eq_sum_indicator]
   push_cast
+  rfl
 
 end Li2026
