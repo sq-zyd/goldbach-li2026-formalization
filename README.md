@@ -20,6 +20,20 @@
 - 平台冻结命题是 `∀ε>0, ∃N₀, ∀N≥N₀, Even N → (1233/625 − ε) · theta N ≤ W N`。
 - 关键事实：`19728/10000 = 1233/625 = 1.9728`，即两个常数**逐位相同**；两种量词（`atTop` 与 `∃N₀`）的等价性也单独证了。
 
+## 完整证明链（`chain/`）★ 先看这里
+
+`chain/` 目录是**自包含的四文件链**，把「论文定理 1.1 ⇒ 平台冻结命题」完整写成 Lean 并编译通过：
+
+| 文件 | 内容 | 编译 |
+|---|---|---|
+| `chain/PaperImpliesFrozen.lean` | `W`/`theta`/`Frozen` 定义 + `paper_implies_frozen` | ✅ exit 0，34.3s |
+| `chain/D12Bridge.lean` | `D12` 定义 + **`D12_le_W_succ : D12 N ≤ W N + 1`**（一元素差） | ✅ exit 0，44.7s |
+| `chain/HonestAssembly.lean` | 忠实版 `paperThmHonest` + `honest_implies_frozen` | ✅ exit 0，25.5s |
+| `chain/PaperImpliesWeakChen.lean` | 装配：`paper_implies_weakchen` | ✅ exit 0，36.1s |
+
+四条定理 `#print axioms` 全部 = `[propext, Classical.choice, Quot.sound]`。
+数学推导、真实编译输出、诚实声明见 **[`chain/README.md`](chain/README.md)**。
+
 ## 文件
 
 | 文件 | 作用 |
