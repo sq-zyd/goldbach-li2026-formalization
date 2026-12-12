@@ -314,4 +314,269 @@ theorem card_siftedSw_eq_card_aDiv {A : Finset ℕ} {N p₁ p₂ : ℕ}
       exact hmsie q hq (by rw [← ham]; exact hqm)
   rw [← Finset.card_image_of_injOn hinj, hset]
 
+
+
+/-! ## M6-bis：唯一性 `SwitchingUnique` 的两步分解（2026-12-12）
+
+父的配方（`p₁ = minFac a`、`p₂` = 第二相异素因子）在**我们这套编码里不成立**：
+本层筛集 `𝒫(N p₁)` 只排除 `q < p₂`、`q ≠ 2`、`(q,N)=1`、`(q,p₁)=1` 的素数，
+所以 `m` 可以含 `2`（永不被筛），也可以含整除 `N` 的素数。具体反例（手工核对）：
+* `N = 401`、`a = 70 = 5·7·2 = 401 − 331`（331 素数）、`(5,7) ∈ P11 401`（`401^{183/766} ≈ 4.19 ≤ 5`、`7 < √(401/5) ≈ 8.95`），
+  `m = 2` 通过筛条件（`q < 7`、`q ≠ 2` 的素数只剩 `3`，`3 ∤ 2`），但 `minFac 70 = 2 ≠ 5`；
+* `N = 318`、`a = 315 = 5·7·9 = 318 − 3`（3 素数、`3 ∣ N`）、`(5,7) ∈ P11 318`（`318^{183/766} ≈ 3.96 ≤ 5`、`7 < √(318/5) ≈ 7.97`），
+  `m = 9` 通过筛条件（`3 ∣ N` 使 `q = 3` 不进筛集），但 `minFac 315 = 3 ≠ 5`。
+
+所以「`p₁` = `a` 的最小素因子」这一步在本编码下是**假命题**，唯一性必须另找路。
+本段做两件真事，把唯一性精确归约成**一个**未证子目标：
+
+1. `switch_p2_unique`：**第二个素数唯一**——第一个素数相同时，`p₂` 由 `a` 唯一确定。
+   交换论证：若 `p₂ < p₂'`，则 `p₂' ∣ m`，于是 `m' = p₂·(m/p₂')` 含 `p₂ < p₂'`；
+   而 `p₂` 与 `N·p₁` 互素、`≠ 2`，被第二对的筛集排除。
+2. `switchingUnique_of_p1_eq`：`SwitchingUnique N` 归约为「第一个素数唯一」。
+   剩下的未证子目标就只剩它：`p₁ = p₁'`（需要 `p₁ ≠ 2` 的算术排除 + 分情形）。 -/
+
+/-- 交换步：第一个素数相同 ⇒ 第二个素数相同（`main.tex:517` 窗口 + 筛集条件下）。 -/
+theorem switch_p2_unique {N p₁ p₂ p₂' m m' : ℕ}
+    (hp₁ : p₁.Prime) (hp₂ : p₂.Prime) (hp₂' : p₂'.Prime)
+    (hlt : p₁ < p₂) (hlt' : p₁ < p₂')
+    (heq : p₁ * p₂ * m = p₁ * p₂' * m')
+    (hN₂ : Nat.Coprime p₂ N) (hN₂' : Nat.Coprime p₂' N)
+    (hsieve : ∀ q : ℕ, q.Prime → q < p₂ → q ≠ 2 → Nat.Coprime q N → Nat.Coprime q p₁ → ¬ q ∣ m)
+    (hsieve' : ∀ q : ℕ, q.Prime → q < p₂' → q ≠ 2 → Nat.Coprime q N → Nat.Coprime q p₁ → ¬ q ∣ m')
+    (hodd : p₂ ≠ 2) :
+    p₂ = p₂' := by
+  have hp₁pos : 0 < p₁ := by
+    have h2 := hp₁.one_lt
+    omega
+  have h4 : p₂ * m = p₂' * m' := by
+    apply Nat.mul_left_cancel hp₁pos
+    rw [← mul_assoc, ← mul_assoc]
+    exact heq
+  rcases lt_trichotomy p₂ p₂' with h | h | h
+  · exfalso
+    have hd : p₂' ∣ p₂ * m := ⟨m', h4⟩
+    rcases hp₂'.dvd_mul.mp hd with d1 | d2
+    · have hEq : p₂ = p₂' := (hp₂.dvd_iff_eq hp₂'.ne_one).mp d1
+      exact absurd (hEq ▸ h) (lt_irrefl p₂')
+    · obtain ⟨k, hk⟩ := d2
+      have hm' : m' = p₂ * k := by
+        have h1 : p₂ * (p₂' * k) = p₂' * m' := by
+          rw [hk] at h4
+          exact h4
+        have h2 : p₂' * (p₂ * k) = p₂' * m' := by
+          rw [← h1]
+          ring
+        exact (Nat.mul_left_cancel hp₂'.pos h2).symm
+      have hdiv : p₂ ∣ m' := ⟨k, hm'⟩
+      have hc : Nat.Coprime p₂ p₁ := (Nat.coprime_primes hp₂ hp₁).mpr (by omega)
+      exact hsieve' p₂ hp₂ h hodd hN₂ hc hdiv
+  · exact h
+  · exfalso
+    have hd : p₂ ∣ p₂' * m' := ⟨m, h4.symm⟩
+    rcases hp₂.dvd_mul.mp hd with d1 | d2
+    · have hEq : p₂' = p₂ := (hp₂'.dvd_iff_eq hp₂.ne_one).mp d1
+      exact absurd (hEq ▸ h) (lt_irrefl p₂)
+    · obtain ⟨k, hk⟩ := d2
+      have hm : m = p₂' * k := by
+        have h1 : p₂ * m = p₂' * (p₂ * k) := by
+          rw [hk] at h4
+          exact h4
+        have h2 : p₂ * m = p₂ * (p₂' * k) := by
+          rw [h1]
+          ring
+        exact Nat.mul_left_cancel hp₂.pos h2
+      have hdiv : p₂' ∣ m := ⟨k, hm⟩
+      have hc : Nat.Coprime p₂' p₁ := (Nat.coprime_primes hp₂' hp₁).mpr (by omega)
+      have hodd' : p₂' ≠ 2 := by
+        have h2 := hp₁.two_le
+        omega
+      exact hsieve p₂' hp₂' h hodd' hN₂' hc hdiv
+
+/-- **唯一性的归约**：只要「第一个素数由 `a` 唯一确定」，整条 `SwitchingUnique N` 就成立。 -/
+theorem switchingUnique_of_p1_eq (N : ℕ)
+    (hp1 : ∀ a ∈ aSet N, ∀ pq₁ ∈ P11 N, ∀ pq₂ ∈ P11 N,
+      (∃ m : ℕ, a = pq₁.1 * pq₁.2 * m ∧
+        ∀ q : ℕ, q.Prime → q < pq₁.2 → q ≠ 2 → Nat.Coprime q N → Nat.Coprime q pq₁.1 → ¬ q ∣ m) →
+      (∃ m : ℕ, a = pq₂.1 * pq₂.2 * m ∧
+        ∀ q : ℕ, q.Prime → q < pq₂.2 → q ≠ 2 → Nat.Coprime q N → Nat.Coprime q pq₂.1 → ¬ q ∣ m) →
+      pq₁.1 = pq₂.1) :
+    SwitchingUnique N := by
+  refine ⟨?_⟩
+  intro a _ pq₁ h₁ pq₂ h₂ hfac₁ hfac₂
+  obtain ⟨m₁, ham₁, hs₁⟩ := hfac₁
+  obtain ⟨m₂, ham₂, hs₂⟩ := hfac₂
+  obtain ⟨⟨_, _⟩, hpr1, hpr2, hlt, hcop1, _, _⟩ := (mem_P11).mp h₁
+  obtain ⟨⟨_, _⟩, hpr1', hpr2', hlt', hcop1', _, _⟩ := (mem_P11).mp h₂
+  have hp1eq : pq₁.1 = pq₂.1 :=
+    hp1 a ‹a ∈ aSet N› pq₁ h₁ pq₂ h₂ ⟨m₁, ham₁, hs₁⟩ ⟨m₂, ham₂, hs₂⟩
+  have heq : pq₁.1 * pq₁.2 * m₁ = pq₁.1 * pq₂.2 * m₂ := by
+    rw [← ham₁, ham₂, ← hp1eq]
+  have hlt'' : pq₁.1 < pq₂.2 := by
+    rw [← hp1eq] at hlt'
+    exact hlt'
+  have hN₂ : Nat.Coprime pq₁.2 N := by
+    have h := hcop1.symm.coprime_dvd_right (dvd_mul_left pq₁.2 pq₁.1)
+    exact h.symm
+  have hN₂' : Nat.Coprime pq₂.2 N := by
+    have h := hcop1'.symm.coprime_dvd_right (dvd_mul_left pq₂.2 pq₂.1)
+    exact h.symm
+  have hodd : pq₁.2 ≠ 2 := by
+    have h2 := hpr1.two_le
+    omega
+  have hs₂' : ∀ q : ℕ, q.Prime → q < pq₂.2 → q ≠ 2 → Nat.Coprime q N → Nat.Coprime q pq₁.1 → ¬ q ∣ m₂ :=
+    fun q hq hqlt hq2 hqN hq1 => hs₂ q hq hqlt hq2 hqN (hp1eq ▸ hq1)
+  have hp2eq : pq₁.2 = pq₂.2 :=
+    switch_p2_unique hpr1 hpr2 hpr2' hlt hlt'' heq hN₂ hN₂' hs₁ hs₂' hodd
+  exact Prod.ext hp1eq hp2eq
+
+
+/-! ## M6-ter：`p₁ = p₁'`（唯一性最后一块，2026-12-12）
+
+走的是**加强编码**路线（父给的二选一的第一条）：不改 `APrime` 的紧化，而是在现有编码里直接证
+`p₁ = p₁'`。两个关键点：
+1. 窗口条件排除 `p₁ = 2`：`p₁ = 2` ⇒ `p₂ ≥ 3` ⇒ `p₁p₂² ≥ 18`，而 `p₂ < √(N/p₁)` ⇒ `p₁p₂² < N` ⇒ `N ≥ 19`；
+   再由 `N^{183/766} ≤ p₁ = 2` 与 `19 ≤ N` 得 `19^{183/766} ≤ 2`，两边取 `766` 次幂得 `19^{183} ≤ 2^{766}`，
+   与 `2^{766} < 19^{183}` 矛盾（`norm_num` 直接判大整数）。
+2. `p₁ ≠ p₁'` 的两支都用「`p₁`（或 `p₁'`）整除 `m'`（或 `m`）⇒ 撞另一对的筛集」。 -/
+
+set_option maxRecDepth 100000 in
+/-- `P11` 窗口里 `p₁ ≠ 2`（见上方论证）。 -/
+theorem p11_p1_ne_two {N p₁ p₂ : ℕ} (hpq : (p₁, p₂) ∈ P11 N) : p₁ ≠ 2 := by
+  intro htwo
+  obtain ⟨⟨_, _⟩, hpr1, hpr2, hlt, _, hw1, hw2⟩ := (mem_P11).mp hpq
+  have hp₂3 : (3 : ℝ) ≤ (p₂ : ℝ) := by
+    have h : 3 ≤ p₂ := by omega
+    exact_mod_cast h
+  have hp₁2 : (p₁ : ℝ) = 2 := by exact_mod_cast htwo
+  have hp₁pos : (0 : ℝ) < (p₁ : ℝ) := by rw [hp₁2]; norm_num
+  have hsq : (p₂ : ℝ) ^ 2 < (N : ℝ) / (p₁ : ℝ) := by
+    have h2 : (0 : ℝ) ≤ (p₂ : ℝ) := by positivity
+    exact (Real.lt_sqrt h2).mp hw2
+  have hmul : (18 : ℝ) < (N : ℝ) := by
+    have h1 : (p₁ : ℝ) * (p₂ : ℝ) ^ 2 < (p₁ : ℝ) * ((N : ℝ) / (p₁ : ℝ)) :=
+      mul_lt_mul_of_pos_left hsq hp₁pos
+    have h2 : (p₁ : ℝ) * ((N : ℝ) / (p₁ : ℝ)) = (N : ℝ) :=
+      mul_div_cancel₀ (N : ℝ) (ne_of_gt hp₁pos)
+    have h3 : (9 : ℝ) ≤ (p₂ : ℝ) ^ 2 := by nlinarith
+    nlinarith [h1, h2, h3, hp₁2]
+  have hN19 : 19 ≤ N := by
+    have h19 : (18 : ℕ) < N := by exact_mod_cast hmul
+    omega
+  have hmono : (19 : ℝ) ^ ((183 : ℝ) / 766) ≤ (N : ℝ) ^ ((183 : ℝ) / 766) :=
+    Real.rpow_le_rpow (by norm_num) (by exact_mod_cast hN19) (by norm_num)
+  have hle : (19 : ℝ) ^ ((183 : ℝ) / 766) ≤ 2 := by
+    have h2 : (N : ℝ) ^ ((183 : ℝ) / 766) ≤ (p₁ : ℝ) := hw1
+    rw [hp₁2] at h2
+    exact le_trans hmono h2
+  have hbig : (2 : ℝ) ^ 766 < (19 : ℝ) ^ 183 := by
+    have hbase : (2 : ℝ) ^ 38 < (19 : ℝ) ^ 9 := by norm_num
+    have h1 : ((2 : ℝ) ^ 38) ^ 20 < ((19 : ℝ) ^ 9) ^ 20 :=
+      pow_lt_pow_left₀ hbase (by positivity) (by norm_num : (20 : ℕ) ≠ 0)
+    have e1 : (2 : ℝ) ^ 766 = ((2 : ℝ) ^ 38) ^ 20 * (2 : ℝ) ^ 6 := by
+      rw [← pow_mul, ← pow_add]
+    have e2 : (19 : ℝ) ^ 183 = ((19 : ℝ) ^ 9) ^ 20 * (19 : ℝ) ^ 3 := by
+      rw [← pow_mul, ← pow_add]
+    have h26 : (2 : ℝ) ^ 6 < (19 : ℝ) ^ 3 := by norm_num
+    have s1 : (2 : ℝ) ^ 6 * ((2 : ℝ) ^ 38) ^ 20 < (19 : ℝ) ^ 3 * ((2 : ℝ) ^ 38) ^ 20 :=
+      mul_lt_mul_of_pos_right h26 (by positivity)
+    have s2 : (19 : ℝ) ^ 3 * ((2 : ℝ) ^ 38) ^ 20 < (19 : ℝ) ^ 3 * ((19 : ℝ) ^ 9) ^ 20 :=
+      mul_lt_mul_of_pos_left h1 (by positivity)
+    calc (2 : ℝ) ^ 766 = (2 : ℝ) ^ 6 * ((2 : ℝ) ^ 38) ^ 20 := by rw [e1]; ring
+      _ < (19 : ℝ) ^ 3 * ((2 : ℝ) ^ 38) ^ 20 := s1
+      _ < (19 : ℝ) ^ 3 * ((19 : ℝ) ^ 9) ^ 20 := s2
+      _ = (19 : ℝ) ^ 183 := by rw [e2]; ring
+  have hpow : (19 : ℝ) ^ 183 ≤ (2 : ℝ) ^ 766 := by
+    have h1 : ((19 : ℝ) ^ ((183 : ℝ) / 766)) ^ ((766 : ℕ) : ℝ) ≤
+        (2 : ℝ) ^ ((766 : ℕ) : ℝ) :=
+      Real.rpow_le_rpow (Real.rpow_pos_of_pos (by norm_num) _).le hle (by norm_num)
+    have hcalc : ((19 : ℝ) ^ ((183 : ℝ) / 766)) ^ ((766 : ℕ) : ℝ) = (19 : ℝ) ^ 183 := by
+      rw [← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 19),
+        show (183 : ℝ) / 766 * ((766 : ℕ) : ℝ) = (183 : ℝ) from by norm_num]
+      exact Real.rpow_natCast 19 183
+    have h2 : (2 : ℝ) ^ ((766 : ℕ) : ℝ) = (2 : ℝ) ^ 766 := Real.rpow_natCast 2 766
+    calc (19 : ℝ) ^ 183 = ((19 : ℝ) ^ ((183 : ℝ) / 766)) ^ ((766 : ℕ) : ℝ) := hcalc.symm
+      _ ≤ (2 : ℝ) ^ ((766 : ℕ) : ℝ) := h1
+      _ = (2 : ℝ) ^ 766 := h2
+  exact (lt_irrefl ((2 : ℝ) ^ 766)) (lt_of_lt_of_le hbig hpow)
+
+/-- `p₁ < p₁'` 不可能（`p₁' | a` ⇒ `p₁' | p₂` 或 `p₁' | m`，两支都撞第二对的筛集）。 -/
+theorem no_p1_lt {N a p₁ p₂ p₁' p₂' m m' : ℕ}
+    (hpq₁ : (p₁, p₂) ∈ P11 N) (hpq₂ : (p₁', p₂') ∈ P11 N)
+    (ha : a = p₁ * p₂ * m) (ha' : a = p₁' * p₂' * m')
+    (_hs₁ : ∀ q : ℕ, q.Prime → q < p₂ → q ≠ 2 → Nat.Coprime q N → Nat.Coprime q p₁ → ¬ q ∣ m)
+    (hs₂ : ∀ q : ℕ, q.Prime → q < p₂' → q ≠ 2 → Nat.Coprime q N → Nat.Coprime q p₁' → ¬ q ∣ m')
+    (hlt : p₁ < p₁') : False := by
+  obtain ⟨⟨_, _⟩, hpr1, hpr2, hlt₂, hcop₁, _, _⟩ := (mem_P11).mp hpq₁
+  obtain ⟨⟨_, _⟩, hpr1', hpr2', hlt₂', _, _, _⟩ := (mem_P11).mp hpq₂
+  have hodd1 : p₁ ≠ 2 := p11_p1_ne_two hpq₁
+  have hcopp₁ : Nat.Coprime p₁ N := by
+    have h := hcop₁.symm.coprime_dvd_right (dvd_mul_right p₁ p₂)
+    exact h.symm
+  have hcop11' : Nat.Coprime p₁ p₁' := (Nat.coprime_primes hpr1 hpr1').mpr (by omega)
+  have hp₁ltp₂' : p₁ < p₂' := by omega
+  have hd : p₁' ∣ p₁ * p₂ * m := by
+    have h : p₁' ∣ a := ⟨p₂' * m', by rw [ha']; ring⟩
+    rwa [ha] at h
+  have hd2 : p₁' ∣ p₁ * (p₂ * m) := by rwa [mul_assoc] at hd
+  rcases hpr1'.dvd_mul.mp hd2 with e1 | e2
+  · have hEq : p₁ = p₁' := (hpr1.dvd_iff_eq hpr1'.ne_one).mp e1
+    omega
+  · rcases hpr1'.dvd_mul.mp e2 with f1 | f2
+    · -- p₁' = p₂
+      have hEq2 : p₂ = p₁' := (hpr2.dvd_iff_eq hpr1'.ne_one).mp f1
+      have h5 : p₂' * m' = p₁ * m := by
+        have h : p₁ * p₂ * m = p₂ * p₂' * m' := by
+          rw [← ha, ha', ← hEq2]
+        have h' : p₂ * (p₁ * m) = p₂ * (p₂' * m') := by
+          rw [show p₂ * (p₁ * m) = p₁ * p₂ * m from by ring, h]
+          ring
+        exact (Nat.mul_left_cancel hpr2.pos h').symm
+      have hd3 : p₂' ∣ p₁ * m := ⟨m', h5.symm⟩
+      rcases hpr2'.dvd_mul.mp hd3 with g1 | g2
+      · have hEq3 : p₁ = p₂' := (hpr1.dvd_iff_eq hpr2'.ne_one).mp g1
+        omega
+      · obtain ⟨k, hk⟩ := g2
+        have hm' : m' = p₁ * k := by
+          have h6 : p₂' * m' = p₂' * (p₁ * k) := by
+            rw [h5, hk]
+            ring
+          exact Nat.mul_left_cancel hpr2'.pos h6
+        exact hs₂ p₁ hpr1 hp₁ltp₂' hodd1 hcopp₁ hcop11' ⟨k, hm'⟩
+    · -- p₁' | m
+      obtain ⟨k, hk⟩ := f2
+      have h6 : p₁ * p₂ * k = p₂' * m' := by
+        have h : p₁ * p₂ * (p₁' * k) = p₁' * p₂' * m' := by
+          rw [← ha', ha, hk]
+        have h7 : p₁' * (p₁ * p₂ * k) = p₁' * (p₂' * m') := by
+          rw [show p₁' * (p₁ * p₂ * k) = p₁ * p₂ * (p₁' * k) from by ring, h]
+          ring
+        exact Nat.mul_left_cancel hpr1'.pos h7
+      have hd4 : p₁ ∣ p₂' * m' := ⟨p₂ * k, by rw [← h6]; ring⟩
+      rcases hpr1.dvd_mul.mp hd4 with g1 | g2
+      · have hEq3 : p₂' = p₁ := (hpr2'.dvd_iff_eq hpr1.ne_one).mp g1
+        omega
+      · exact hs₂ p₁ hpr1 hp₁ltp₂' hodd1 hcopp₁ hcop11' g2
+
+/-- `p₁ = p₁'`：两个窗口对给出同一个 `a` 的分解（满足各自筛集条件）⇒ 第一个素数相同。 -/
+theorem p1_eq_of_pairs {N a p₁ p₂ p₁' p₂' m m' : ℕ}
+    (hpq₁ : (p₁, p₂) ∈ P11 N) (hpq₂ : (p₁', p₂') ∈ P11 N)
+    (ha : a = p₁ * p₂ * m) (ha' : a = p₁' * p₂' * m')
+    (hs₁ : ∀ q : ℕ, q.Prime → q < p₂ → q ≠ 2 → Nat.Coprime q N → Nat.Coprime q p₁ → ¬ q ∣ m)
+    (hs₂ : ∀ q : ℕ, q.Prime → q < p₂' → q ≠ 2 → Nat.Coprime q N → Nat.Coprime q p₁' → ¬ q ∣ m') :
+    p₁ = p₁' := by
+  rcases lt_trichotomy p₁ p₁' with h | h | h
+  · exfalso
+    exact no_p1_lt hpq₁ hpq₂ ha ha' hs₁ hs₂ h
+  · exact h
+  · exfalso
+    exact no_p1_lt hpq₂ hpq₁ ha' ha hs₂ hs₁ h
+
+/-- **唯一性（已证）**：`SwitchingUnique N` 不再是假设。 -/
+theorem switchingUnique_holds (N : ℕ) : SwitchingUnique N := by
+  refine switchingUnique_of_p1_eq N ?_
+  intro a _ pq₁ h₁ pq₂ h₂ hf₁ hf₂
+  obtain ⟨m₁, ham₁, hs₁⟩ := hf₁
+  obtain ⟨m₂, ham₂, hs₂⟩ := hf₂
+  exact p1_eq_of_pairs h₁ h₂ ham₁ ham₂ hs₁ hs₂
+
 end Li2026
