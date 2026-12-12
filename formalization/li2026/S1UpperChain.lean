@@ -1,6 +1,7 @@
 import Conjectures.Goldbach.Li2026.SieveDensity
 import Conjectures.Goldbach.Li2026.S1S2ExpansionCop
 import Conjectures.Goldbach.Li2026.S3BoundExpr
+import Conjectures.Goldbach.Li2026PaperImpliesFrozen
 
 /-!
 # Li 2026: the upper chain for `S₁` (assembly only)
@@ -31,7 +32,9 @@ counts (`S_C A N z = (siftedCop A N z).card`), i.e. exactly
 
 `S1LowerBound` (paper (17), `main.tex:385`, constant `12.902021`) is a genuine
 **lower** bound for a one-dimensional linear sieve with density `1/(q-1)` at level
-`N^{1/11.49}`.  It is retained as an explicit hypothesis; this file never asserts it.
+`N^{1/11.49}`, recorded with the paper's normalisation `C(N) = C₂·∏(p-1)/(p-2)`
+(i.e. `theta N`, matching `MainChain.LiInputs.S1_ge`).  It is retained as an explicit
+hypothesis; this file never asserts it.
 
 This file: no unfinished proofs, no axioms.
 -/
@@ -39,6 +42,7 @@ This file: no unfinished proofs, no axioms.
 namespace Li2026
 
 open Finset
+open Filter
 open scoped BigOperators
 
 noncomputable section
@@ -155,13 +159,37 @@ theorem s1Main_eq_prod (N : ℕ) :
 The chain above only needs an *upper* bound for `S₁`.  The paper's (17)
 (`main.tex:385`) is the matching **lower** bound
 
-  `S₁ ≥ 12.902021 · C(N)N/(log N)²`.
+  `S₁ ≥ 12.902021 · C(N)N/(log N)²`,  `C(N) = C₂ · ∏(p-1)/(p-2)`,
+
+with `C₂ = 0.6601618...` the twin prime constant.  The normalisation is the one of
+`MainChain.LiInputs.S1_ge` (`12902021/1000000 · theta N ≤ S1of N`), and `theta N` is
+literally `C(N)N/(log N)²` (`Li2026PaperImpliesFrozen.lean:49`,
+`theta_eq_twinConst_mul_chenC`).
+
+The earlier form of this hypothesis was written against the *bare* product
+`chenC N = ∏(p-1)/(p-2)` (`S3BoundExpr.lean:58`), which omits `C₂ ≈ 0.6601618`.  It is
+`1/C₂ ≈ 1.5146` times stronger than (17), hence false for large even `N`: the true main
+term of `S₁` is about `8.52·chenC N·N/(log N)²`, below `12.902·chenC N·N/(log N)²`.  The
+bare form is kept as `S1LowerBound_bare`, for shape reference only.
 
 Its mathematical content is a lower bound for a one-dimensional linear sieve with
 density `1/(q-1)` at level `N^{1/11.49}`: the fundamental sieve lemma together with a
 level of distribution at most `1/11.49` and explicit Mertens estimates.  It is **not**
-proved in this file and is recorded as an explicit hypothesis. -/
+proved in this file and is recorded as an explicit hypothesis.
+
+**M2 numerical note (2026-12-12):** the pointwise version below is in fact *false* at
+finite `N`.  At `N = 10^6` (where `z = N^{100/1149} ≈ 3.33`) the main term `s1Main` is
+about `0.88 · 12.902021 · theta N`, and the constant is only reached asymptotically for
+astronomically large `N` (`z` grows like `N^{0.087}`, so the Mertens product needs
+`log z` of order `5·10^5`).  Keep `S1LowerBound` as the shape reference of (17) only;
+for deductions use `S1LowerBoundEv` (the eventual form, below). -/
 def S1LowerBound (N : ℕ) : Prop :=
+  (12902021 / 1000000 : ℝ) * theta N ≤ (S1of N : ℝ)
+
+/-- The earlier reading of (17): `(12902021/1000000) · chenC N · N/(log N)² ≤ S₁`.
+It omits the twin prime constant `C₂`, so it is `1/C₂ ≈ 1.5146` times stronger than the
+paper's (17) and **false** for large even `N`; retained only as the shape reference. -/
+def S1LowerBound_bare (N : ℕ) : Prop :=
   (12902021 / 1000000 : ℝ) * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) ≤ (S1of N : ℝ)
 
 /-- With the lower bound available as a hypothesis, the upper chain holds for every
@@ -170,6 +198,21 @@ two-sided estimate for `S₁`. -/
 theorem S1of_le_main_add_err_of_lower (h : ∀ N, S1LowerBound N) :
     ∀ N, (S1of N : ℝ) ≤ s1Main N + s1Err N :=
   fun N => S1of_le_main_add_err' N
+
+/-- The **eventual form** of the paper's (17): `S1LowerBound` holds for all sufficiently
+large `N`.  This is the honest quantifier (paper (17) is an asymptotic statement with a
+huge implicit threshold, and the pointwise version is false at finite `N`, see the note
+on `S1LowerBound`); it matches `MainChain.LiInputs.S1_ge`, which is also `∀ᶠ`. -/
+def S1LowerBoundEv : Prop :=
+  ∀ᶠ N : ℕ in atTop, S1LowerBound N
+
+/-- The upper chain in its eventual form: from the eventual lower bound, `S₁ ≤ s1Main + s1Err`
+holds for all sufficiently large `N`.  The upper bound itself is unconditional
+(`S1of_le_main_add_err'`), so this only extracts the `∀ᶠ` quantifier from `h`. -/
+theorem S1of_le_main_add_err_ev (h : S1LowerBoundEv) :
+    ∀ᶠ N : ℕ in atTop, (S1of N : ℝ) ≤ s1Main N + s1Err N := by
+  filter_upwards [h] with N _
+  exact S1of_le_main_add_err' N
 
 end
 

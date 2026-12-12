@@ -1,6 +1,7 @@
 import Conjectures.Goldbach.Li2026.S1UpperChain
 import Conjectures.Goldbach.Li2026.S1S2ExpansionCop
 import Conjectures.Goldbach.Li2026.Interface
+import Conjectures.Goldbach.Li2026PaperImpliesFrozen
 
 /-!
 # Li 2026: the upper chain for `S₂` (assembly only)
@@ -23,6 +24,7 @@ This file: no unfinished proofs, no axioms.
 namespace Li2026
 
 open Finset
+open Filter
 open scoped BigOperators
 
 noncomputable section
@@ -89,10 +91,24 @@ theorem inv_pred_sub_inv (q : ℕ) (hq : 2 ≤ q) :
 
 /-! ## 5. The explicit gap: the lower bound (18) for `S₂` -/
 
-/-- Paper (18) (`main.tex:390`): `S₂ ≥ 6.533916 · C(N)N/(log N)²`.  As for `S₁`, it is
-a lower bound for a one-dimensional linear sieve and is **not** proved in this file; it
-is recorded as an explicit hypothesis. -/
+/-- Paper (18) (`main.tex:390`): `S₂ ≥ 6.533916 · C(N)N/(log N)²` with the paper's
+normalisation `C(N) = C₂·∏(p-1)/(p-2)`, i.e. exactly `theta N`
+(`Li2026PaperImpliesFrozen.lean:49`), the same main term as `MainChain.LiInputs.S2_ge`.
+As for `S₁`, it is a lower bound for a one-dimensional linear sieve and is **not** proved
+in this file; it is recorded as an explicit hypothesis.
+
+**M2 numerical note (2026-12-12):** the pointwise version is the same shape as the false
+`S₁` one: the M2 check at level `100/1149` gives `s1Main/(12.902021·theta) ≈ 0.88` at
+`N = 10^6`, and the constant is only reached for astronomically large `N` (`z = N^{0.087}`,
+Mertens needs `log z` of order `5·10^5`).  Keep `S2LowerBound` as the shape reference of
+(18) only; for deductions use `S2LowerBoundEv` (the eventual form, below). -/
 def S2LowerBound (N : ℕ) : Prop :=
+  (6533916 / 1000000 : ℝ) * theta N ≤ (S2of N : ℝ)
+
+/-- The earlier reading of (18): `(6533916/1000000) · chenC N · N/(log N)² ≤ S₂`.
+It omits the twin prime constant `C₂`, so it is `1/C₂ ≈ 1.5146` times stronger than the
+paper's (18) and **false** for large even `N`; retained only as the shape reference. -/
+def S2LowerBound_bare (N : ℕ) : Prop :=
   (6533916 / 1000000 : ℝ) * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) ≤ (S2of N : ℝ)
 
 /-- With the lower bound available as a hypothesis, the upper chain holds for every `N`;
@@ -100,6 +116,21 @@ the hypothesis is not consumed by the upper bound itself. -/
 theorem S2of_le_main_add_err_of_lower (h : ∀ N, S2LowerBound N) :
     ∀ N, (S2of N : ℝ) ≤ s2Main N + s2Err N :=
   fun N => S2of_le_main_add_err N
+
+/-- The **eventual form** of the paper's (18): `S2LowerBound` holds for all sufficiently
+large `N`.  This is the honest quantifier (paper (18) is asymptotic, and the pointwise
+version is false at finite `N`, see the note on `S2LowerBound`); it matches
+`MainChain.LiInputs.S2_ge`, which is also `∀ᶠ`. -/
+def S2LowerBoundEv : Prop :=
+  ∀ᶠ N : ℕ in atTop, S2LowerBound N
+
+/-- The upper chain in its eventual form: from the eventual lower bound, `S₂ ≤ s2Main + s2Err`
+holds for all sufficiently large `N`.  The upper bound itself is unconditional
+(`S2of_le_main_add_err`), so this only extracts the `∀ᶠ` quantifier from `h`. -/
+theorem S2of_le_main_add_err_ev (h : S2LowerBoundEv) :
+    ∀ᶠ N : ℕ in atTop, (S2of N : ℝ) ≤ s2Main N + s2Err N := by
+  filter_upwards [h] with N _
+  exact S2of_le_main_add_err N
 
 end
 
