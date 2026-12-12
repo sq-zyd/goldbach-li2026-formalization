@@ -24,9 +24,13 @@
 
 **所以答案是：没有别人做过 l21 这一层。** 全行业的天花板在 BV（σ<1/2），而 BV 本身还主要作为输入使用。要求「无条件复现 l21」等于要求我们单独把自守形式谱理论形式化——不是本项目的规模问题。
 
-## 3. 我们仓库里的 `PrimeBV` 是什么
+## 3. 我们仓库里的 `PrimeBV` 是什么（2026-12-12 21:50 更正）
 
-`Conjectures/Goldbach/ChenProgressionsNThirtieth/PrimeBV.lean` 提供 `max_prime_bv_weighted (σ) (hσ : σ < 1/2)` 等，但其中的 `OAI.LargePrimeGaps.roughFifthBVSubHalf` **全树 41 处使用、0 处定义**（定义在树外模块）。所以它是「平台侧黑箱」，不能当作「已验证明」对外引用——对外只能说「平台提供的 BV 级输入」。
+**更正**：本节初稿写「`roughFifthBVSubHalf` 全树 41 处使用、0 处定义，是黑箱」——**错的**，是我们只 grep 了使用点没往上翻。实测调用链：
+
+`PrimeBV.max_prime_bv_weighted`（`PrimeBV.lean:1141-1155`）→ `grid_psi_bv`（`PrimeBV.lean:369-382`）→ `OAI.LargePrimeGaps.roughFifthBVSubHalf`（`Conjectures/TwinPrimes/UnconditionalShort.lean:7363`）→ 同文件 `:7355 roughFifthBV := bombieriVinogradov_of_siegelWalfisz siegelWalfisz` → `:7323 bombieriVinogradov_of_siegelWalfisz` → `:3730 siegelWalfisz`。
+
+`UnconditionalShort.lean` 开头只有 `import Mathlib`（539,826 B / 10,182 行）。所以平台的 BV **有证明体、可审计**，可以作为「已证明」引用。原判断作废。
 
 ## 4. 对 S1 的影响
 
