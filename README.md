@@ -145,3 +145,19 @@ lake build Conjectures.Goldbach.Li2026PaperImpliesFrozen
 详见 [docs/CORRECTION-20261212.md](docs/CORRECTION-20261212.md) 与
 [docs/s3-numeric-check.md](docs/s3-numeric-check.md) §7。新增 `LichtmanTheta.lean`（118 行 / 11 定理），
 `S3BoundExpr.lean` 里的分布水平 `ϑ` 已从常数参数换成显式 `theta3`。
+
+## 2026-12-12（晚）S₁/S₂ 的最终判定：三条路全撞在「显式 PNT」上
+
+S₁ ≥ 12.902021·θ、S₂ ≥ 6.533916·θ（论文式 (17)(18)）在现有器材下**无法无条件证成**。三条路线各自撞在不同的墙上，但都是同一件事的投影：
+
+| 路线 | 死因 | 数字 |
+|---|---|---|
+| 直接套论文常数 | 分布水平只到 `σBV = 1/30 + θ < 1/2` | `s ≤ σBV/(100/1149) ≈ 5.7447`，够不到 `s = 11.49` |
+| 主项用真实质量 `card` | `riRemX` 里是真实 AP 偏差，没有 `\|π − li₂\|` 的定理 | Chebyshev 差 30%，余项/主项 ≈ 1.9 且 ∝ log N |
+| 粗常数 12.5（X = li₂） | `eulerProd` 与 `li₂/(N/log N)` 都要显式 PNT | 退路掉到 12.0 < 现有前提 12.902，**收益为零** |
+
+**已经做完的**（不是空手）：`SieveLowerBridge.lean`（集合账）、`SieveLowerInstantiation.lean` / `S2LowerInstantiation.lean`（BJS 下界接线）、`BuchstabLower.lean`（**无条件**：`e^γ ≥ 1.7664`、`f(s) ≥ 19/20` for `s ∈ [5.6,5.8]`）。
+
+**差什么才无条件**：① 显式 PNT（零无区域 + 显式误差，估 3,000–6,000 行）；② 分布水平 > 1/2（`l21`，Kim–Sarnak `θ₁ = 7/32`，估 1,000+ 行）。两者都是一次接住 S₁/S₂/B₃ 三条线的公共前置，月级。
+
+详见 [docs/S1-FINAL-ASSESSMENT-20261212.md](docs/S1-FINAL-ASSESSMENT-20261212.md)。
