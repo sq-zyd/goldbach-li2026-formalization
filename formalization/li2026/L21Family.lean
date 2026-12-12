@@ -7,8 +7,14 @@
    外部输入由本文件的具名谓词 `LichtmanFamilyBound` 供给（只给接口，不证）。
 3. **桥**：`LichtmanFamilyBound`（水平 `19101/32000`）⇒ `L21SignedInputFamily`，见 `l21Family_of_lichtman`；
    与 `L21SignedInput.toFamilyUp`（`L21SmallModulus.lean:227`）同向，但不需要 well-factorable 谓词。
-4. **水平余量**（论文 `main.tex:166` 需 `19101/32000 = 0.59690625`）：Lichtman `66/107 − 19101/32000 = 68193/3424000 ≈ 0.0199`；
-   Pascadi `3/5 − 19101/32000 = 99/32000 = 0.00309375`，本文件取 `19101/32000`（`main.tex:187-190`，`r = 0`）。
+4. **水平余量**（论文 `main.tex:166` 需 `19101/32000 = 0.59690625`）。Lichtman 2023 有两个不同
+   的量：Corollary 1.5 的 `66/107 ≈ 0.617` 只对**固定余类** `a`（误差带常数 `≪_{a,A,ε}`）；而
+   **Theorem 1.7** 给 `153/256 ≈ 0.59765625`，且对余类**一致**（原文：*"as large as 153/256 ≈ 0.597
+   with uniformity in the residue |a| < x^{1+ε}"*，脚注说明此处需要 Ramanujan–Petersson 方向的 `θ`，
+   Kim–Sarnak 的 `θ ≤ 7/32` 仍然成立）。我们这里的余类是**移动**的 `a = N`，因此可用的只有
+   `153/256`，余量 `153/256 − 19101/32000 = 3/4000 = 0.00075`；`66/107` 那条不能用（其证明依赖固定
+   余类）。Pascadi 2025 Thm 1.3(ii) 的 `3/5 = 0.6` 明文只覆盖 upper-bound 权，且常数依赖 `a`。
+   本文件取水平 `19101/32000`（`main.tex:187-190`，`r = 0`）。
 -/
 import Conjectures.Goldbach.Li2026.L21SmallModulus
 
@@ -91,11 +97,20 @@ theorem l21Family_of_lichtman {lamUp lamDown : ℕ → ℕ → ℝ}
 /-- 水平数值（论文 `main.tex:166`）：`19101/32000 = 0.59690625`。 -/
 theorem l21Level_value : ((19101 : ℝ) / 32000) = 0.59690625 := by norm_num
 
-/-- 相对 Lichtman 2023（arXiv:2309.08522）Thm 1.7 水平 `66/107` 的余量（论文 `main.tex:166`）。 -/
+/-- **可用的** Lichtman 2023 水平：Theorem 1.7 的 `153/256 ≈ 0.59765625`，对余类一致
+（`|a| < x^{1+ε}`）。我们的余数是移动的 `a = N`，所以只能用这一条。 -/
 theorem l21Level_margin_lichtman :
+    (153 : ℝ) / 256 - 19101 / 32000 = 3 / 4000 := by norm_num
+
+/-- 余量 `3/4000 = 0.00075` 为正，即 `19101/32000 < 153/256`（`main.tex:166` 的水位确实在 Thm 1.7 之下）。 -/
+theorem l21Level_margin_lichtman_pos : (0 : ℝ) < (153 : ℝ) / 256 - 19101 / 32000 := by
+  rw [l21Level_margin_lichtman]; norm_num
+
+/-- 参考：Corollary 1.5 的 `66/107 ≈ 0.617` 只对**固定**余类成立，不能用于 `a = N`；此处仅记录数值。 -/
+theorem l21Level_cor115_fixedResidue :
     (66 : ℝ) / 107 - 19101 / 32000 = 68193 / 3424000 := by norm_num
 
-/-- 相对 Pascadi 2025（arXiv:2505.00653）Thm 1.3(ii) 水平 `3/5` 的余量（论文 `main.tex:166`）。 -/
+/-- 参考：Pascadi 2025（arXiv:2505.00653）Thm 1.3(ii) 的 `3/5 = 0.6`，只覆盖 upper-bound 权。 -/
 theorem l21Level_margin_pascadi : (3 : ℝ) / 5 - 19101 / 32000 = 99 / 32000 := by norm_num
 
 #print axioms l21Family_of_lichtman
