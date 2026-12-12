@@ -44,8 +44,22 @@ are not in this development.  **Everything else is proved here**: the four-term 
 (`S2of_eq_S2expC`, from `S1S2ExpansionCop.lean:253`), the equivalence `S₂ = S2expC`, the
 constant `6533916/1000000` as an exact rational, and the arithmetic `s2Constant_at_level`.
 
-The chain is therefore: paper (14) (proved) + the `l21` sieve step (named input) give (18),
-and `S2LowerBoundEv_of_paper` feeds it into `S2UpperChain.S2LowerBoundEv`.
+The chain is therefore: paper (14) (proved) + the `l21` sieve step (named input) give (18) in
+the asymptotic form `(1+o(1))·6.533916·C(N)N/(log N)²`, and `S2LowerBoundEv_of_exact` feeds the
+stronger exact-constant form into `S2UpperChain.S2LowerBoundEv`.
+
+**Quantifier note (2026-12-13).** An earlier version of this file asked for
+`6.533916·θ N ≤ S2expC N` at *every* `N ≥ 1`.  That is false: at `N = 2` the sieve leaves at
+most one element while `θ(2) = 2C₂/(log 2)² > 1`.  A hypothesis that can never be instantiated
+makes the theorem vacuous, so the input is now stated with the paper's own `ε`-loss and the
+eventual quantifier, and the exact-constant version survives only as the separately named
+compatibility bridge `S2LowerBoundEv_of_exact`.
+
+**Literature caveat.** The level `19101/32000` is comfortably below the moving-residue bound:
+Lichtman (1.6) gives `66/107 − ε` only for a *fixed* residue `0 < |a| < x^ε`, whereas the
+version that applies to the moving residue `a = N` used here is (1.7) with `153/256 − ε`; the
+margin `153/256 − 19101/32000 = 3/4000` is what makes `l21` available.  (Source:
+`#discussioncomment-20348456`, and `L21SmallModulus.lean`'s own header.)
 
 A previous, different formalization of `main.tex:379-381` (the four explicit integrals and a
 `S2NumericInput` hypothesis) is preserved in
@@ -180,31 +194,41 @@ both the sieve step and the paper's numerical evaluation.  Its distributional co
 `l21` at level `19101/32000`, the named input `Li2026.L21SmallModulus.L21SmallInput`;
 Iwaniec's linear sieve and the Buchstab switching are not formalized.
 
-**Status: named external input, not proved** — the same level as `L21SmallInput`.  The
-statement is pointwise in `N` (stronger than the paper's asymptotic (18)); the eventual
-form consumed by `S2UpperChain.S2LowerBoundEv` is extracted in `S2LowerBoundEv_of_paper`. -/
-structure S2PaperSieveLower : Prop where
-  /-- Paper (18): `6.533916 · C(N)N/(log N)^2 ≤ S₂expC N` for every `N ≥ 1`. -/
-  sieve_ge : ∀ N : ℕ, 1 ≤ N → (6533916 / 1000000 : ℝ) * theta N ≤ S2expC N
+**Status: named external input, not proved** — the same level as `L21SmallInput`.
 
-/-- **(18) at a single `N`**: the four-term expansion (proved, `S2of_eq_S2expC`) and the
-`l21` sieve step (named input, `S2PaperSieveLower.sieve_ge`) give
-`6.533916 · C(N)N/(log N)^2 ≤ S₂`.
+**Quantifier (corrected 2026-12-13).** Paper (18) is asymptotic,
+`S₂ ≥ (1+o(1))·6.533916·C(N)N/(log N)²`.  A pointwise `∀ N ≥ 1` reading is *false*: at `N = 2`
+the sieve leaves at most one element while `θ(2) = 2C₂/(log 2)² > 1`.  The input is therefore
+stated in the faithful eventual form, with the `ε`-loss explicit — the same quantifier as the
+frozen statement and as `S2UpperChain.S2LowerBoundEv`. -/
+structure S2PaperSieveLower : Prop where
+  /-- Paper (18) with its `(1+o(1))`: for every `ε > 0`, eventually
+  `(6.533916 − ε)·θ N ≤ S2expC N`. -/
+  sieve_ge : ∀ ε : ℝ, 0 < ε → ∀ᶠ N : ℕ in Filter.atTop,
+    (6533916 / 1000000 - ε) * theta N ≤ S2expC N
+
+/-- **(18) with its `o(1)`**, assembled: the four-term expansion (proved, `S2of_eq_S2expC`)
+plus the `l21` sieve step (named input) give, for every `ε > 0`,
+`(6.533916 − ε)·C(N)N/(log N)² ≤ S₂` for all sufficiently large `N`.
 
 The numerical constant is the proved `s2Constant_at_level`; there is no numerical
 hypothesis left. -/
-theorem S2of_ge_paper (h : S2PaperSieveLower) {N : ℕ} (hN : 1 ≤ N) :
-    (6533916 / 1000000 : ℝ) * theta N ≤ (S2of N : ℝ) := by
-  have hSieve : (6533916 / 1000000 : ℝ) * theta N ≤ S2expC N := h.sieve_ge N hN
-  have hEq : S2of N = S2expC N := S2of_eq_S2expC N hN
-  calc (6533916 / 1000000 : ℝ) * theta N ≤ S2expC N := hSieve
-    _ = S2of N := hEq.symm
+theorem S2of_ge_paper (h : S2PaperSieveLower) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ N : ℕ in Filter.atTop,
+      (6533916 / 1000000 - ε) * theta N ≤ (S2of N : ℝ) := by
+  filter_upwards [h.sieve_ge ε hε, Filter.eventually_ge_atTop 1] with N hN hN1
+  calc (6533916 / 1000000 - ε) * theta N ≤ S2expC N := hN
+    _ = S2of N := (S2of_eq_S2expC N hN1).symm
 
-/-- **(18)**, assembled: the four-term expansion (proved) plus the `l21` sieve step
-(named input) give the paper's `S₂` lower bound in the eventual form used by the chain. -/
-theorem S2LowerBoundEv_of_paper (h : S2PaperSieveLower) : S2LowerBoundEv := by
+/-- The *stronger* exact-constant eventual form is what `S2UpperChain.S2LowerBoundEv` consumes.
+It is stronger than the paper (it drops the `o(1)`); kept only as a compatibility bridge. -/
+theorem S2LowerBoundEv_of_exact
+    (h : ∀ᶠ N : ℕ in Filter.atTop, (6533916 / 1000000 : ℝ) * theta N ≤ S2expC N) :
+    S2LowerBoundEv := by
   rw [S2LowerBoundEv]
-  filter_upwards [eventually_ge_atTop 1] with N hN
-  exact S2of_ge_paper h hN
+  filter_upwards [h, Filter.eventually_ge_atTop 1] with N hN hN1
+  show (6533916 / 1000000 : ℝ) * theta N ≤ (S2of N : ℝ)
+  calc (6533916 / 1000000 : ℝ) * theta N ≤ S2expC N := hN
+    _ = S2of N := (S2of_eq_S2expC N hN1).symm
 
 end Li2026
