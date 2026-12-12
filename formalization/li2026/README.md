@@ -2,7 +2,7 @@
 
 本目录是把 **Li 2026**（*On Chen's theorem, Goldbach's conjecture and almost prime twins II*）§3–§4 的筛法层形式化到 Lean 4 / Mathlib 的全部文件，**原样拷贝，未改文件名、未改 import**。
 
-**规模**：66 个文件 / 13,306 行 / 819,086 字节。
+**规模**：66 个文件 / 13,321 行 / 821,225 字节（2026-12-13 01:26 实测）。
 **纪律**：全部 `sorry`-free；`#print axioms` 覆盖到的定理只依赖 `[propext, Classical.choice, Quot.sound]`；不用 `native_decide`、不用 `interval_cases` 猜点；数值一律写成整数分数（如 `12902021/1000000`）由 `norm_num`/`linarith` 收口。
 
 ---
