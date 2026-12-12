@@ -7,16 +7,31 @@ import Conjectures.Goldbach.Li2026.S1BaseCert
 
 `S1BaseCert.lean` proves `buchstabF_one_seven_eq : 7·F₁(7) = 1 + J(4) + ∫_4^6 f₁`
 (`F₁ = buchstabF 1`, `f₁ = buchstabf 1`, `J = Jint`).  The far zone of (17), `{E₃ > 7}`,
-carries the measure `μ_far ≈ 2160.9`, so an error `ε` in `F₁(7)` costs `≈ 7697·ε` in the
-final constant: the 12.8 tier needs `F₁(7)` to about `5e-6`, i.e. `∫_4^6 f₁` to `1.7e-5`
-(two sided, per the review requirement).
+carries the measure `μ_far ≈ 2160.9`, so an error `ε` in the *normalised* `F(7) = 2e^γ·F₁(7)`
+costs `≈ 5945.7·ε` in the final constant: the 12.8 tier wants `ε ≈ 5e-6`.
+
+**Normalisation warning (audited 2026-12-13).**  `F₁` as used below is the `c = 1` version;
+downstream (`BuchstabData.lean:43`, `DelayEquation.lean:596 buchstabF_smul`) the object is
+`F = 2e^γ·F₁ = buchstabF (2e^γ)`.  Numerically `F₁(7) = 0.280731143894`, `f₁(7) = 0.280728336795`,
+so `2e^γ·F₁(7) − 1 = +4.9945e-6` and `2e^γ·f₁(7) − 1 = −5.0048e-6`: the normalised bound
+`1 − 5e-6 ≤ F(7)` (resp. for `f`) needs `e^γ` to relative `1e-9`, which this project does not
+have (`BuchstabLower.exp_gamma_ge_one` is 4-digit and one-sided).  Hence the far-zone plan is
+**suspended**; see `times/goldbach/lab/blockers.md` B5.
 
 ## The route (no giant `field_simp`)
 
-After one integration by parts (`1/(u+1) = (log(u+1))'`) one gets the identity
+The identity used here is (`Fubini`, verified numerically to `1.1e-16`)
 
-`∫_4^6 f₁ = log(3/2) + J(5)·log 6 - J(3)·log 4 - W`,
-`W = ∫_3^5 log(u+1)·log(u-1)/u du`.                       (*)
+`∫_4^6 f₁ = (log 3)·log(3/2) + ∫_3^5 F₁(t)·log(6/(t+1)) dt`.      (*)
+
+> **Correction.**  An earlier version of this docstring claimed
+> `∫_4^6 f₁ = log(3/2) + J(5)·log 6 - J(3)·log 4 - W` with `W = ∫_3^5 log(u+1)log(u-1)/u du`.
+> That is **false**: its right-hand side is `0.563884178417` while `∫_4^6 f₁ = 0.559026373766`,
+> a gap of `4.858e-3`.  `W` itself is computed correctly; the combination is wrong.  Do not
+> resurrect it.
+
+Note (*) leaves a genuine **two-dimensional** integral, so the alternating-series plan below
+does not by itself close the far zone.
 
 All the remaining work is in two logarithms on `[3,5]`.  Instead of Padé approximants
 (which produce rational functions needing partial fractions) we use the **alternating
