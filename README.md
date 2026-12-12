@@ -1,6 +1,6 @@
 # Li 2026 ⇒ platform frozen proposition：Lean 4 部分形式化
 
-## 2026-12-12 更新
+## 2026-12-12 14:20 更新
 
 **1. 口径更正：`P(z)` 是与 `N` 互素的奇素数之积。** 论文 `S(𝒜;𝒫(N),z)`（`main.tex:288`）里的 `𝒫(N)` 是**筛集**，`P(z) = ∏_{p<z, (p,N)=1} p`（`:282` 的 `𝒫(q)` 同义）。我们原先按「全体奇素数」筛，二者在 `q | N` 时不同：反例 `N = 360000`、`q = 3`（`3 | N`）、窗口 `[N^{1/500}, N^{100/1149}) = [2,4)`、`a = N − 3 = 359997 = 3·11·10909`，`zLo = N^{1/500} ≈ 1.026` 时 `P(zLo) = 1`、`11` 与 `N` 互素 ⇒ 旧口径会把 `a` 算进 `S(𝒜₃; zLo)`，论文口径不会。据此新开一层：`SieveCop.lean`（`primorialCop`/`siftedCop`/`S_C`）、`S1S2ExpansionCop.lean`、`S3ExpansionCop.lean`、`S3NumericBridge.lean`；旧层保留（仍编译通过）。
 
@@ -35,6 +35,8 @@
 主结论仍是**条件式** `7 条前提 ⇒ 冻结命题本体`（`Reduction.frozen_of_all_premises`），不是论文本身。诚实的说法是：**我们把论文的机械层做完了，把最后的三条筛法输入定位到了具体行号与具体量级**。
 
 22 个文件的原样快照（3564 行，全部 sorry-free、无新公理）在 [`formalization/li2026/`](formalization/li2026/)；总状态见 [`docs/STATUS-weakchen-20261212.md`](docs/STATUS-weakchen-20261212.md)，编码对齐见 [`docs/weakchen-encoding-map.md`](docs/weakchen-encoding-map.md)，数值体检见 [`docs/s3-numeric-check.md`](docs/s3-numeric-check.md)。
+
+新增 [`formalization/li2026/SieveDensity.lean`](formalization/li2026/SieveDensity.lean)：用 Mathlib 的 `BoundingSieve` 在**正确密度** `1/φ(q)` 下给出筛法上界（22 条声明，零 sorry）；这是 B3 的**上界一半**，下界一半仍缺。
 
 
 本仓库是 **AI 生成的 Lean 4 代码**，用于把一篇已发表论文的定理形式化，并证明它可推出某个冻结命题。
