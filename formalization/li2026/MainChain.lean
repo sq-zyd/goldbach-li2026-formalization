@@ -12,7 +12,7 @@
     `paperThmHonest`                      -- `D12Bridge.lean:133`（论文 (1)/(3) 的诚实形式）
       ↑ `D12_ge_of_interface`              -- `External.lean:182`（`main.tex:577-581`）
     `NumericEvaluations` + `L31Combination` -- `Interface.lean:59/105`（纯线性算术）
-      ↑ 本文件的 `LiInputs`                 -- 十五个 §4 估计 + 引理 l31，全部按 N 陈述
+      ↑ 本文件的 `LiInputs`                 -- 十五个 §4 估计 + 引理 l31，全部按偶 N 陈述
 
 也就是说：**只剩 `LiInputs` 这十六个字段**，其余（`l31_regrouping`、`combination_value`、
 `four_D_ge`、`D12 ≤ W+1`、`theta → ∞`）都已在仓库里机检过。
@@ -74,58 +74,61 @@ theorem s3_bound_in_theta_units {N : ℕ} {D : IwaniecSieveData}
 
 /-- **整条链剩下的全部输入**（十六个字段，一个不漏）。
 
-每个字段都是「对充分大的 `N`」的陈述，按论文的 `theta` 口径（`= C(N)N/(log N)²`）写。
-`S₁, S₂, S₃` 落到仓库里已有的定义上；`S₄ … S₁₅` 没有定义，作为参数给出。 -/
+每个字段都是「对充分大的**偶** `N`」的陈述，按论文的 `theta` 口径（`= C(N)N/(log N)²`）写。
+`S₁, S₂, S₃` 落到仓库里已有的定义上；`S₄ … S₁₅` 没有定义，作为参数给出。
+
+**只对偶 `N` 陈述**：论文的计数是 Goldbach 型表示 `N = p + 2q`；对奇 `N` 这些表示远少于
+`theta N` 的量级，所声称的下界是假的，所以每个字段都带 `Even N →`。 -/
 structure LiInputs (S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 : ℕ → ℝ) : Prop where
   /-- `(13) S₁ ≥ 12.902021 · C(N)N/(log N)²` —— `main.tex:385`。
   落点：`Interface.lean:161` 的 `S1of`（论文 `S(𝒜;𝒫(N),N^{1/11.49})` 的计数，筛集 `𝒫(N)`）。
   完成度：`S1of` 的定义级恒等式已证（`S1of_eq_siftedCop_card`），估计本身未证；
   `S1S2ExpansionCop.lean` 给了精确的 Buchstab 展开（`S1ofC_eq_expansion`），等价改写用。 -/
-  S1_ge : ∀ᶠ N : ℕ in atTop, (12902021 / 1000000) * theta N ≤ S1of N
+  S1_ge : ∀ᶠ N : ℕ in atTop, Even N → (12902021 / 1000000) * theta N ≤ S1of N
   /-- `(14) S₂ ≥ 6.533916 · C(N)N/(log N)²` —— `main.tex:389`。
   落点：`Interface.lean:165` 的 `S2of`（`S(𝒜;𝒫(N),N^{1/6.18})`）。估计未证。 -/
-  S2_ge : ∀ᶠ N : ℕ in atTop, (6533916 / 1000000) * theta N ≤ S2of N
+  S2_ge : ∀ᶠ N : ℕ in atTop, Even N → (6533916 / 1000000) * theta N ≤ S2of N
   /-- `(16) S₃ ≤ 10.436523 · C(N)N/(log N)²` —— `main.tex:405`（显示块 `main.tex:399-406`，
   `k = 12.3` 见 `main.tex:407`）。
   落点：`S3ExpansionCop.lean:266` 的 `S3winC`（窗口 `N^{1/11.49} ≤ p < N^{25/128}` 的 (15) 左端）。
   完成度：展开式已证（`S3winC_eq_expansion`）；`B3` 线（`B3Interface`/`B3Sieve`/`LinkPremises`/
   `Numeric`）把筛计数压到 `S3Certificate` 的两条；归一化因子 `C₂` **已修正**
   （`S3BoundExpr.CN`，2026-12-12），`s3_le_constant` 与这里的形状**逐字一致**。 -/
-  S3_le : ∀ᶠ N : ℕ in atTop, S3winC N ≤ (10.436523 : ℝ) * theta N
+  S3_le : ∀ᶠ N : ℕ in atTop, Even N → S3winC N ≤ (10.436523 : ℝ) * theta N
   /-- `(19) S₄ ≤ 3.311305 · C(N)N/(log N)²` —— `main.tex:485`（显示块 `main.tex:481-493`）。
   本仓库无 `S₄` 的定义（论文的展开式未编码），抽象给出。 -/
-  S4_le : ∀ᶠ N : ℕ in atTop, S4 N ≤ (3311305 / 1000000) * theta N
+  S4_le : ∀ᶠ N : ℕ in atTop, Even N → S4 N ≤ (3311305 / 1000000) * theta N
   /-- `(20) S₅ ≤ 0.272301 · C(N)N/(log N)²` —— `main.tex:488`。无定义。 -/
-  S5_le : ∀ᶠ N : ℕ in atTop, S5 N ≤ (272301 / 1000000) * theta N
+  S5_le : ∀ᶠ N : ℕ in atTop, Even N → S5 N ≤ (272301 / 1000000) * theta N
   /-- `(22) S₆ ≤ 5.259433 · C(N)N/(log N)²` —— `main.tex:498`（显示块 `main.tex:496-499`）。无定义。 -/
-  S6_le : ∀ᶠ N : ℕ in atTop, S6 N ≤ (5259433 / 1000000) * theta N
+  S6_le : ∀ᶠ N : ℕ in atTop, Even N → S6 N ≤ (5259433 / 1000000) * theta N
   /-- `(21) S₇ ≤ 2.659313 · C(N)N/(log N)²` —— `main.tex:492`（显示块 `main.tex:489-492`）。无定义。 -/
-  S7_le : ∀ᶠ N : ℕ in atTop, S7 N ≤ (2659313 / 1000000) * theta N
+  S7_le : ∀ᶠ N : ℕ in atTop, Even N → S7 N ≤ (2659313 / 1000000) * theta N
   /-- `(23) S₈ ≥ 2.421452 · C(N)N/(log N)²` —— `main.tex:505`（显示块 `main.tex:502-513`）。无定义。 -/
-  S8_ge : ∀ᶠ N : ℕ in atTop, (2421452 / 1000000) * theta N ≤ S8 N
+  S8_ge : ∀ᶠ N : ℕ in atTop, Even N → (2421452 / 1000000) * theta N ≤ S8 N
   /-- `(24) S₉ ≥ 1.382532 · C(N)N/(log N)²` —— `main.tex:509`。无定义。 -/
-  S9_ge : ∀ᶠ N : ℕ in atTop, (1382532 / 1000000) * theta N ≤ S9 N
+  S9_ge : ∀ᶠ N : ℕ in atTop, Even N → (1382532 / 1000000) * theta N ≤ S9 N
   /-- `(25) S₁₀ ≥ 0.960457 · C(N)N/(log N)²` —— `main.tex:512`。无定义。 -/
-  S10_ge : ∀ᶠ N : ℕ in atTop, (960457 / 1000000) * theta N ≤ S10 N
+  S10_ge : ∀ᶠ N : ℕ in atTop, Even N → (960457 / 1000000) * theta N ≤ S10 N
   /-- `(28) S₁₁ ≤ 1.30656 · C(N)N/(log N)²` —— `main.tex:536`（显示块 `main.tex:531-537`）。
   落点：`Switching.lean` 的 `S11sumC` / `S11sumC_eq_card_APrime`（左端的定义与切换恒等式已证），
   上界未证。 -/
-  S11_le : ∀ᶠ N : ℕ in atTop, S11 N ≤ (4083 / 3125) * theta N
+  S11_le : ∀ᶠ N : ℕ in atTop, Even N → S11 N ≤ (4083 / 3125) * theta N
   /-- `(30) S₁₂ ≤ 3.912436 · C(N)N/(log N)²` —— `main.tex:548`（显示块 `main.tex:546-551`）。无定义。 -/
-  S12_le : ∀ᶠ N : ℕ in atTop, S12 N ≤ (3912436 / 1000000) * theta N
+  S12_le : ∀ᶠ N : ℕ in atTop, Even N → S12 N ≤ (3912436 / 1000000) * theta N
   /-- `(31) S₁₃ ≤ 2.835087 · C(N)N/(log N)²` —— `main.tex:550`（同一显示块）。无定义。 -/
-  S13_le : ∀ᶠ N : ℕ in atTop, S13 N ≤ (2835087 / 1000000) * theta N
+  S13_le : ∀ᶠ N : ℕ in atTop, Even N → S13 N ≤ (2835087 / 1000000) * theta N
   /-- `(33) S₁₄ ≤ 0.193502 · C(N)N/(log N)²` —— `main.tex:563`（显示块 `main.tex:559-564`）。无定义。 -/
-  S14_le : ∀ᶠ N : ℕ in atTop, S14 N ≤ (193502 / 1000000) * theta N
+  S14_le : ∀ᶠ N : ℕ in atTop, Even N → S14 N ≤ (193502 / 1000000) * theta N
   /-- `(34) S₁₅ ≤ 0.183611 · C(N)N/(log N)²` —— `main.tex:570`（显示块 `main.tex:566-571`）。无定义。 -/
-  S15_le : ∀ᶠ N : ℕ in atTop, S15 N ≤ (183611 / 1000000) * theta N
+  S15_le : ∀ᶠ N : ℕ in atTop, Even N → S15 N ≤ (183611 / 1000000) * theta N
   /-- 引理 `l31` 的最终组合（`main.tex:291-312`，在 `main.tex:575-576` 使用）：
 
   `3S₁ + S₂ + S₈ + S₉ + S₁₀ − (2S₃ + S₄ + S₅ + S₆ + S₇ + 2S₁₁ + S₁₂ + S₁₃ + S₁₄ + S₁₅) ≤ 4D₁,₂(N)`。
 
   落点：`Thresholds.l31_regrouping` 只验证了「论文印出的系数 +3,+1,−2,−1,…,−1 与该分组一致」，
   即纯算术；**把十四个筛和合并成 `D₁,₂` 的组合不等式本身未证**（这是 l31 的实质）。 -/
-  comb : ∀ᶠ N : ℕ in atTop,
+  comb : ∀ᶠ N : ℕ in atTop, Even N →
     3 * S1of N + S2of N + S8 N + S9 N + S10 N
         - (2 * S3winC N + S4 N + S5 N + S6 N + S7 N + 2 * S11 N + S12 N + S13 N
             + S14 N + S15 N) ≤ 4 * (D12 N : ℝ)
@@ -138,18 +141,19 @@ theorem paperThmHonest_of_inputs {S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 : �
   filter_upwards [h.S1_ge, h.S2_ge, h.S3_le, h.S4_le, h.S5_le, h.S6_le, h.S7_le, h.S8_ge,
     h.S9_ge, h.S10_ge, h.S11_le, h.S12_le, h.S13_le, h.S14_le, h.S15_le, h.comb]
     with N h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 hcomb
-  intro _
+  intro hEven
   have hc : (0 : ℝ) ≤ theta N := theta_nonneg N
   -- `NumericEvaluations` 里 `S3` 那一项写的是 `10436523/1000000`，与 `S3_le` 的十进制字面量
   -- `10.436523` 只差 `norm_num`；这里做一次等价切换，不新增任何假设。
   have h3' : S3winC N ≤ (10436523 / 1000000 : ℝ) * theta N := by
     have heq : (10.436523 : ℝ) = 10436523 / 1000000 := by norm_num
     rw [← heq]
-    exact h3
+    exact h3 hEven
   have hD := D12_ge_of_interface (S1of N) (S2of N) (S3winC N) (S4 N) (S5 N) (S6 N) (S7 N)
       (S8 N) (S9 N) (S10 N) (S11 N) (S12 N) (S13 N) (S14 N) (S15 N) ((D12 N : ℝ)) (theta N)
-      ⟨h1, h2, h3', h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩
-      ⟨by linarith⟩ hc
+      ⟨h1 hEven, h2 hEven, h3', h4 hEven, h5 hEven, h6 hEven, h7 hEven, h8 hEven, h9 hEven,
+        h10 hEven, h11 hEven, h12 hEven, h13 hEven, h14 hEven, h15 hEven⟩
+      ⟨hcomb hEven⟩ hc
   exact hD
 
 /-- **顶层定理**：论文 §4 的十五个估计 + `l31` ⇒ 平台冻结命题。

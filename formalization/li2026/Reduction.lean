@@ -52,33 +52,35 @@ open scoped BigOperators
 /-- 论文 §4 剩下的十二条估计，按上/下界分成三组（`main.tex` 行号见各字段）。
 
 S₄ … S₁₅ 在仓库里**没有定义**（论文各自的 Buchstab/switching 展开未编码），所以这里
-以自由函数 `ℕ → ℝ` 给出；一旦某个 `S_j` 被真正编码，把对应字段换成「定义 + 已证估计」即可。 -/
+以自由函数 `ℕ → ℝ` 给出；一旦某个 `S_j` 被真正编码，把对应字段换成「定义 + 已证估计」即可。
+与 `LiInputs` 一致，十二条估计都只对**偶** `N` 陈述（奇 `N` 的下界是假的），故每个字段带
+`Even N →`。 -/
 structure RestEstimates (S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 : ℕ → ℝ) : Prop where
   /-- (19) `S₄ ≤ 3.311305·…`，`main.tex:485`。 -/
-  S4_le : ∀ᶠ N : ℕ in atTop, S4 N ≤ (3311305 / 1000000) * theta N
+  S4_le : ∀ᶠ N : ℕ in atTop, Even N → S4 N ≤ (3311305 / 1000000) * theta N
   /-- (20) `S₅ ≤ 0.272301·…`，`main.tex:488`。 -/
-  S5_le : ∀ᶠ N : ℕ in atTop, S5 N ≤ (272301 / 1000000) * theta N
+  S5_le : ∀ᶠ N : ℕ in atTop, Even N → S5 N ≤ (272301 / 1000000) * theta N
   /-- (22) `S₆ ≤ 5.259433·…`，`main.tex:498`。 -/
-  S6_le : ∀ᶠ N : ℕ in atTop, S6 N ≤ (5259433 / 1000000) * theta N
+  S6_le : ∀ᶠ N : ℕ in atTop, Even N → S6 N ≤ (5259433 / 1000000) * theta N
   /-- (21) `S₇ ≤ 2.659313·…`，`main.tex:492`。 -/
-  S7_le : ∀ᶠ N : ℕ in atTop, S7 N ≤ (2659313 / 1000000) * theta N
+  S7_le : ∀ᶠ N : ℕ in atTop, Even N → S7 N ≤ (2659313 / 1000000) * theta N
   /-- (23) `S₈ ≥ 2.421452·…`，`main.tex:505`。 -/
-  S8_ge : ∀ᶠ N : ℕ in atTop, (2421452 / 1000000) * theta N ≤ S8 N
+  S8_ge : ∀ᶠ N : ℕ in atTop, Even N → (2421452 / 1000000) * theta N ≤ S8 N
   /-- (24) `S₉ ≥ 1.382532·…`，`main.tex:509`。 -/
-  S9_ge : ∀ᶠ N : ℕ in atTop, (1382532 / 1000000) * theta N ≤ S9 N
+  S9_ge : ∀ᶠ N : ℕ in atTop, Even N → (1382532 / 1000000) * theta N ≤ S9 N
   /-- (25) `S₁₀ ≥ 0.960457·…`，`main.tex:512`。 -/
-  S10_ge : ∀ᶠ N : ℕ in atTop, (960457 / 1000000) * theta N ≤ S10 N
+  S10_ge : ∀ᶠ N : ℕ in atTop, Even N → (960457 / 1000000) * theta N ≤ S10 N
   /-- (28) `S₁₁ ≤ 1.30656·…`，`main.tex:536`。落点：`Switching.lean` 的 `S11sumC`
   （切换恒等式 `S11sumC_eq_card_APrime` 已证），上界未证。 -/
-  S11_le : ∀ᶠ N : ℕ in atTop, S11 N ≤ (4083 / 3125) * theta N
+  S11_le : ∀ᶠ N : ℕ in atTop, Even N → S11 N ≤ (4083 / 3125) * theta N
   /-- (30) `S₁₂ ≤ 3.912436·…`，`main.tex:548`。 -/
-  S12_le : ∀ᶠ N : ℕ in atTop, S12 N ≤ (3912436 / 1000000) * theta N
+  S12_le : ∀ᶠ N : ℕ in atTop, Even N → S12 N ≤ (3912436 / 1000000) * theta N
   /-- (31) `S₁₃ ≤ 2.835087·…`，`main.tex:550`。 -/
-  S13_le : ∀ᶠ N : ℕ in atTop, S13 N ≤ (2835087 / 1000000) * theta N
+  S13_le : ∀ᶠ N : ℕ in atTop, Even N → S13 N ≤ (2835087 / 1000000) * theta N
   /-- (33) `S₁₄ ≤ 0.193502·…`，`main.tex:563`。 -/
-  S14_le : ∀ᶠ N : ℕ in atTop, S14 N ≤ (193502 / 1000000) * theta N
+  S14_le : ∀ᶠ N : ℕ in atTop, Even N → S14 N ≤ (193502 / 1000000) * theta N
   /-- (34) `S₁₅ ≤ 0.183611·…`，`main.tex:570`。 -/
-  S15_le : ∀ᶠ N : ℕ in atTop, S15 N ≤ (183611 / 1000000) * theta N
+  S15_le : ∀ᶠ N : ℕ in atTop, Even N → S15 N ≤ (183611 / 1000000) * theta N
 
 /-! ## 前提 4：B3 的三段筛计数（逐 `N` 的合取） -/
 
@@ -178,25 +180,28 @@ theorem S3_le_of_b3 {N : ℕ} {k ε : ℝ} {D : IwaniecSieveData}
 形状是 `AllPremises k ε D S4 … S15`：`k`（Buchstab 截断参数 `11.49`）、`ε`（筛法误差系数）
 与 `D`（Iwaniec 筛数据）是**参数**，`S1_lower`/`S2_lower`/`B3_rem`/`B3_segments`/
 `B4_integral`/`rest`/`comb` 是七条前提。`S3_le` 不在其中：它由 `B3_rem + B3_segments +
-B4_integral` 推出（`S3_le_of_b3`）。 -/
+B4_integral` 推出（`S3_le_of_b3`）。
+
+与 `LiInputs` 一致，所有含 `N` 的前提都只对**偶** `N` 陈述（`Even N →`）：论文的计数是
+Goldbach 型表示，奇 `N` 下界不成立。`B4_integral` 是纯数值不等式（不含 `N`），保持原样。 -/
 structure AllPremises (k ε : ℝ) (D : IwaniecSieveData)
     (S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 : ℕ → ℝ) : Prop where
   /-- 前提 1：(13) `S₁ ≥ 12.902021·C(N)N/(log N)²`，`main.tex:385`。 -/
-  S1_lower : ∀ᶠ N : ℕ in atTop, (12902021 / 1000000) * theta N ≤ S1of N
+  S1_lower : ∀ᶠ N : ℕ in atTop, Even N → (12902021 / 1000000) * theta N ≤ S1of N
   /-- 前提 2：(14) `S₂ ≥ 6.533916·C(N)N/(log N)²`，`main.tex:389`。 -/
-  S2_lower : ∀ᶠ N : ℕ in atTop, (6533916 / 1000000) * theta N ≤ S2of N
+  S2_lower : ∀ᶠ N : ℕ in atTop, Even N → (6533916 / 1000000) * theta N ≤ S2of N
   /-- 前提 3：式 (15) 的余项 `O(N/z)`（`main.tex:308`）+ 数值门槛 `1600ε ≤ log z`。 -/
-  B3_rem : ∀ᶠ N : ℕ in atTop,
+  B3_rem : ∀ᶠ N : ℕ in atTop, Even N →
     1600 * ε ≤ Real.log ((zLoN N k : ℕ) : ℝ)
       ∧ ∀ p ∈ PsetWinC N, RemEnvelope N p (zLoN N k) ε
   /-- 前提 4：三段筛计数 + 求和↔积分（`main.tex:295`、`:314`）。 -/
-  B3_segments : ∀ᶠ N : ℕ in atTop, B3Segments N k ε D
+  B3_segments : ∀ᶠ N : ℕ in atTop, Even N → B3Segments N k ε D
   /-- 前提 5：(16) 的数值积分（B4），`main.tex:399-405`。 -/
   B4_integral : s3main D ≤ (10.436523 : ℝ) * Real.exp (-Real.eulerMascheroniConstant) / 2
   /-- 前提 6：(19)–(34) 的十二条估计，`main.tex:485-570`。 -/
   rest : RestEstimates S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15
   /-- 前提 7：引理 l31 的组合（`main.tex:291-312`，`:575-576` 使用）。 -/
-  comb : ∀ᶠ N : ℕ in atTop,
+  comb : ∀ᶠ N : ℕ in atTop, Even N →
     3 * S1of N + S2of N + S8 N + S9 N + S10 N
         - (2 * S3winC N + S4 N + S5 N + S6 N + S7 N + 2 * S11 N + S12 N + S13 N
             + S14 N + S15 N) ≤ 4 * (D12 N : ℝ)
@@ -225,7 +230,8 @@ theorem liInputs_of_all {k ε : ℝ} {D : IwaniecSieveData}
       comb := h.comb }
   filter_upwards [h.B3_rem, h.B3_segments, eventually_ge_atTop (4 : ℕ)]
     with N hrem hseg hN
-  exact S3_le_of_b3 hN hk hε hrem.1 hrem.2 hseg h.B4_integral
+  intro hEven
+  exact S3_le_of_b3 hN hk hε (hrem hEven).1 (hrem hEven).2 (hseg hEven) h.B4_integral
 
 /-- 七条前提 ⇒ `paperThmHonest`（论文 (1)/(3) 关于 `D₁,₂` 的诚实形式）。 -/
 theorem paperThmHonest_of_all {k ε : ℝ} {D : IwaniecSieveData}
