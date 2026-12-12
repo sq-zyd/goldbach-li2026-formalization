@@ -740,7 +740,7 @@ theorem sieveRemainderBound_of_apDistributionSum {θ : ℝ} (hθ : (100 / 1149 :
         nlinarith [hNT]
 /-! ## 5. 状态与剩余缺口（2026-12-12 晚）
 
-本文件已把上级的 ①→⑤ 全链证通（真证，无 sorry）：
+本文件已把上级的 ①→⑤ 全链证通（真证，无占位证明）：
 
 1. `sieveRemainder_eq_powerset_sum`、`sieveRemainder_le_sum_apError`：BJS 剩余项按 powerset 求和并拆成
    `apError N (∏T) + (1/φ(∏T))·apError N 1`；
