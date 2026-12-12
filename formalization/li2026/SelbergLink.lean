@@ -6,7 +6,7 @@
 本文件把两者接上，使 `B3PerPrime.lo_le` 只剩三件：`rem` 包络（`main.tex:295` / `l31` 的
 分布输入）、加权误差和、以及一条**显式**数值不等式（`main.tex:399-405`，(16) 的常数）。
 
-**一处必须纠正的直觉**：`normalizer (linSieve N p z hP) z` **不等于** `sieveProd N z`，
+**一处必须纠正的直觉**：`normalizer (linSieve N p z (squarefree_primorialCopN N z)) z` **不等于** `sieveProd N z`，
 连量级都不同 —— 全和不截断时 `normalizer = (sieveProd)⁻¹`，截断后它只是变小。
 （反例：`N = 1, z = 12` 时 `sieveProd = 0.4155844…`、`normalizer = 2.0166666…`。）
 真正需要的、且**无条件成立**的是不等式 `sieveProd ≤ normalizer`：`sieveProd ≤ 1 ≤ normalizer`
@@ -76,14 +76,14 @@ theorem sieveProd_le_one (N z : ℕ) : sieveProd N z ≤ 1 := by
     have h0 : (0 : ℝ) ≤ (1 : ℝ) / (q : ℝ) := by positivity
     linarith
 
-/-- `1 ≤ normalizer (linSieve N p z hP) z`：`d = 1` 那一项就是 `selbergTerms 1 = 1`。 -/
-theorem one_le_normalizer (N p z : ℕ) (hP : Squarefree (primorialCopN N z)) (hz : 1 ≤ z) :
-    1 ≤ normalizer (linSieve N p z hP) z := by
+/-- `1 ≤ normalizer (linSieve N p z (squarefree_primorialCopN N z)) z`：`d = 1` 那一项就是 `selbergTerms 1 = 1`。 -/
+theorem one_le_normalizer (N p z : ℕ) (hz : 1 ≤ z) :
+    1 ≤ normalizer (linSieve N p z (squarefree_primorialCopN N z)) z := by
   unfold normalizer
   have h1 : (1 : ℕ) ∈ (primorialCopN N z).divisors := by
     rw [Nat.mem_divisors]
     exact ⟨one_dvd _, (primorialCopN_pos N z).ne'⟩
-  have hterm : (if (1 : ℕ) ≤ z then (linSieve N p z hP).selbergTerms 1 else 0) = 1 := by
+  have hterm : (if (1 : ℕ) ≤ z then (linSieve N p z (squarefree_primorialCopN N z)).selbergTerms 1 else 0) = 1 := by
     rw [ite_eq_left hz, BoundingSieve.selbergTerms_apply]
     have hpf : Nat.primeFactors 1 = ∅ := by simp
     rw [hpf]
@@ -91,7 +91,7 @@ theorem one_le_normalizer (N p z : ℕ) (hP : Squarefree (primorialCopN N z)) (h
     change linDensity 1 = 1
     simp [linDensity]
   have hnonneg : ∀ d ∈ (primorialCopN N z).divisors,
-      0 ≤ (if d ≤ z then (linSieve N p z hP).selbergTerms d else 0) := by
+      0 ≤ (if d ≤ z then (linSieve N p z (squarefree_primorialCopN N z)).selbergTerms d else 0) := by
     intro d hd
     split_ifs with hdz
     · exact (BoundingSieve.selbergTerms_pos (Nat.dvd_of_mem_divisors hd)).le
@@ -100,10 +100,10 @@ theorem one_le_normalizer (N p z : ℕ) (hP : Squarefree (primorialCopN N z)) (h
   rwa [hterm] at this
 
 /-- **真正需要的那条（无条件）**：`sieveProd ≤ normalizer`。 -/
-theorem sieveProd_le_normalizer (N p z : ℕ) (hP : Squarefree (primorialCopN N z))
+theorem sieveProd_le_normalizer (N p z : ℕ) 
     (hz : 1 ≤ z) :
-    sieveProd N z ≤ normalizer (linSieve N p z hP) z :=
-  (sieveProd_le_one N z).trans (one_le_normalizer N p z hP hz)
+    sieveProd N z ≤ normalizer (linSieve N p z (squarefree_primorialCopN N z)) z :=
+  (sieveProd_le_one N z).trans (one_le_normalizer N p z hz)
 
 /-- `SelbergShapeBound` 对 `D` 单调：`D` 变小（下界变宽）结论仍成立。 -/
 theorem selbergShape_mono {N p z : ℕ} {D D' : ℝ} (h : SelbergShapeBound N p z D)
@@ -114,19 +114,19 @@ theorem selbergShape_mono {N p z : ℕ} {D D' : ℝ} (h : SelbergShapeBound N p 
   exact add_le_add (div_le_div_of_nonneg_left hX hD' hD) le_rfl
 
 /-- **`SelbergShapeBound N p z (sieveProd N z)`**：把 `D` 从 `normalizer` 换成 `sieveProd`。 -/
-theorem selbergShape_sieveProd (N p z : ℕ) (hP : Squarefree (primorialCopN N z))
+theorem selbergShape_sieveProd (N p z : ℕ) 
     (hz : 1 ≤ z) (hp : 0 < p) (err : ℕ → ℝ)
-    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z hP).rem d| ≤ err d)
+    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z (squarefree_primorialCopN N z)).rem d| ≤ err d)
     (hsum : (∑ d ∈ (primorialCopN N z).divisors,
-        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z) d| * err d)
+        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z (squarefree_primorialCopN N z)) z) d| * err d)
       ≤ (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4)
     (hcard : ((AD (aSet N) p).card : ℝ) ≤ (N : ℝ) / (p : ℝ)) :
     SelbergShapeBound N p z (sieveProd N z) := by
   have hpR : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hp
   have hX : 0 ≤ (N : ℝ) / (p : ℝ) :=
     div_nonneg (by positivity) hpR.le
-  exact selbergShape_mono (selbergShape_of_remEnvelope N p z hP hz err hrem hsum hcard)
-    hX (sieveProd_le_normalizer N p z hP hz) (sieveProd_pos N z)
+  exact selbergShape_mono (selbergShape_of_remEnvelope N p z (squarefree_primorialCopN N z) hz err hrem hsum hcard)
+    hX (sieveProd_le_normalizer N p z hz) (sieveProd_pos N z)
 
 /-- **`lo_le_of_selberg` 的 `sieveProd` 版本**：`B3PerPrime.lo_le` 的一个单点实例。
 
@@ -135,10 +135,10 @@ theorem selbergShape_sieveProd (N p z : ℕ) (hP : Squarefree (primorialCopN N z
 2. `hcard`：`#(AD (aSet N) p) ≤ N/p`（初等）；
 3. `hnumeric`：`(N/p)/sieveProd + z²(1+log z)⁴ ≤ segMain N p z + errTerm N ε p`（数值，即 (16)）。 -/
 theorem lo_le_of_selberg_sieveProd {N p z : ℕ} {ε : ℝ}
-    (hP : Squarefree (primorialCopN N z)) (hz : 1 ≤ z) (hp : 0 < p) (err : ℕ → ℝ)
-    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z hP).rem d| ≤ err d)
+    (hz : 1 ≤ z) (hp : 0 < p) (err : ℕ → ℝ)
+    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z (squarefree_primorialCopN N z)).rem d| ≤ err d)
     (hsum : (∑ d ∈ (primorialCopN N z).divisors,
-        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z) d| * err d)
+        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z (squarefree_primorialCopN N z)) z) d| * err d)
       ≤ (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4)
     (hcard : ((AD (aSet N) p).card : ℝ) ≤ (N : ℝ) / (p : ℝ))
     (hnumeric : (N : ℝ) / (p : ℝ) / (sieveProd N z)
@@ -146,6 +146,6 @@ theorem lo_le_of_selberg_sieveProd {N p z : ℕ} {ε : ℝ}
       ≤ segMain N p z + errTerm N ε p) :
     (S_C (AD (aSet N) p) N ((z : ℕ) : ℝ) : ℝ) ≤ segMain N p z + errTerm N ε p :=
   lo_le_of_selberg
-    (selbergShape_sieveProd N p z hP hz hp err hrem hsum hcard) hnumeric
+    (selbergShape_sieveProd N p z hz hp err hrem hsum hcard) hnumeric
 
 end Li2026

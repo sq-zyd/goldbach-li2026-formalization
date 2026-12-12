@@ -105,15 +105,15 @@ theorem hErrSum_of_moment {N p z : ℕ} {ε : ℝ} (hN : 2 ≤ N) (hp : 0 < p) (
 /-- **最终的 `B3PerPrime.lo_le` 形式**：前提降为 `hrem` / `hcoef` / `MomentBound` / `hnumeric`
 （原来的「任意 `err` + 一个和式不等式」被换成了与 `ε, p, N` 无关的矩条件）。 -/
 theorem lo_le_of_errOf {N p z : ℕ} {ε : ℝ}
-    (hP : Squarefree (primorialCopN N z)) (hz : 1 ≤ z)
+    (hz : 1 ≤ z)
     (hN : 2 ≤ N) (hp : 0 < p) (hε : 0 ≤ ε)
-    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z hP).rem d| ≤ errOf N p z ε d)
+    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z (squarefree_primorialCopN N z)).rem d| ≤ errOf N p z ε d)
     (hcoef : ε * (N : ℝ) / ((p : ℝ) * (Real.log (N : ℝ)) ^ 2) ≤ 1)
     (hmom : MomentBound N z)
     (hnumeric : ((N : ℝ) / (p : ℝ) + 1) / (sieveProd N z)
         + (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4
       ≤ segMain N p z + errTerm N ε p) :
     (S_C (AD (aSet N) p) N ((z : ℕ) : ℝ) : ℝ) ≤ segMain N p z + errTerm N ε p :=
-  lo_le_of_premises hP hz (errOf N p z ε) hrem (hErrSum_of_moment hN hp hε hcoef hmom) hnumeric
+  lo_le_of_premises hz (errOf N p z ε) hrem (hErrSum_of_moment hN hp hε hcoef hmom) hnumeric
 
 end Li2026

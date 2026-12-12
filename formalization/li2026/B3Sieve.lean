@@ -184,4 +184,17 @@ structure ApLinearFormRem (N p z Y : ℕ) (err : ℕ → ℝ) : Prop where
       (fun d : ℕ => 0 < d ∧ d ∣ primorialCopN N z)).sum err
     ≤ (Y : ℝ) / (Real.log (Y : ℝ)) ^ 2
 
+/-- `primorialCopN N z` 无平方因子：它是一堆互不相同的素数的乘积。 -/
+theorem squarefree_primorialCopN (N z : ℕ) : Squarefree (primorialCopN N z) := by
+  have ht : ∀ p ∈ (Finset.range z).filter (fun p : ℕ => p.Prime ∧ p ≠ 2 ∧ Nat.Coprime p N),
+      p.Prime := by
+    intro p hp
+    exact (Finset.mem_filter.mp hp).2.1
+  have hpf : (primorialCopN N z).primeFactors
+      = (Finset.range z).filter (fun p : ℕ => p.Prime ∧ p ≠ 2 ∧ Nat.Coprime p N) := by
+    simpa [primorialCopN] using Nat.primeFactors_prod ht
+  have h := Nat.squarefree_prod_primeFactors (primorialCopN N z)
+  rw [hpf] at h
+  simpa [primorialCopN] using h
+
 end Li2026

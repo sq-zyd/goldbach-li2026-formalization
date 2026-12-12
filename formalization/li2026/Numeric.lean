@@ -64,15 +64,15 @@ theorem p_form_le_one_div (N p z : ℕ) (hp : 1 ≤ p) (hS : 0 < sieveProd N z) 
 
 /-- `LinkPremises.lo_le_of_premises` 的新形式：`hnumeric` 换成归约后的 `hnumeric'`。 -/
 theorem lo_le_of_premises' {N p z : ℕ} {ε : ℝ}
-    (hP : Squarefree (primorialCopN N z)) (hz : 1 ≤ z) (err : ℕ → ℝ)
-    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z hP).rem d| ≤ err d)
+    (hz : 1 ≤ z) (err : ℕ → ℝ)
+    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z (squarefree_primorialCopN N z)).rem d| ≤ err d)
     (hErrSum : (∑ d ∈ (primorialCopN N z).divisors, ((d.divisors.card : ℝ)) ^ 2 * err d)
       ≤ (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4)
     (hnumeric' : (1 : ℝ) / (sieveProd N z)
         + (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4
       ≤ errTerm N ε p) :
     (S_C (AD (aSet N) p) N ((z : ℕ) : ℝ) : ℝ) ≤ segMain N p z + errTerm N ε p := by
-  refine lo_le_of_premises hP hz err hrem hErrSum ?_
+  refine lo_le_of_premises hz err hrem hErrSum ?_
   exact (numeric_reduce (N := N) (p := p) (z := z) (ε := ε)).mpr hnumeric'
 
 end Li2026

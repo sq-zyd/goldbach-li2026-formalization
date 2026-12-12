@@ -76,60 +76,60 @@ theorem card_AD_aSet_cast_le (N p : ℕ) :
 ⇒ `∑ |λ²_d|·err_d ≤ ∑ #(divisors d)²·err_d`。
 
 旧版用 `|λ²_d| ≤ 1` 直接换，但那条是假的（`λ²_35 = 420/289`），故改为按分解计数界。 -/
-theorem weightedErrSum_le_card_sq (N p z : ℕ) (hP : Squarefree (primorialCopN N z))
+theorem weightedErrSum_le_card_sq (N p z : ℕ) 
     (hz : 1 ≤ z) (err : ℕ → ℝ)
     (herrn : ∀ d ∈ (primorialCopN N z).divisors, 0 ≤ err d) :
     (∑ d ∈ (primorialCopN N z).divisors,
-        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z) d| * err d)
+        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z (squarefree_primorialCopN N z)) z) d| * err d)
       ≤ ∑ d ∈ (primorialCopN N z).divisors,
           ((d.divisors.card : ℝ)) ^ 2 * err d :=
   Finset.sum_le_sum fun d hd =>
-    mul_le_mul_of_nonneg_right (abs_lambdaSquared_le_card_sq (linSieve N p z hP) hz d) (herrn d hd)
+    mul_le_mul_of_nonneg_right (abs_lambdaSquared_le_card_sq (linSieve N p z (squarefree_primorialCopN N z)) hz d) (herrn d hd)
 
 /-- 主项换成 `(N/p + 1)/normalizer` 的 Selberg 形界（把 `hcard` 的 `+1` 显式保留）。 -/
-theorem siftedSum_le_plus_one (N p z : ℕ) (hP : Squarefree (primorialCopN N z)) (hz : 1 ≤ z)
+theorem siftedSum_le_plus_one (N p z : ℕ) (hz : 1 ≤ z)
     (err : ℕ → ℝ)
-    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z hP).rem d| ≤ err d)
+    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z (squarefree_primorialCopN N z)).rem d| ≤ err d)
     (hsum : (∑ d ∈ (primorialCopN N z).divisors,
-        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z) d| * err d)
+        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z (squarefree_primorialCopN N z)) z) d| * err d)
       ≤ (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4) :
     (S_C (AD (aSet N) p) N ((z : ℕ) : ℝ) : ℝ) ≤
-      ((N : ℝ) / (p : ℝ) + 1) / normalizer (linSieve N p z hP) z
+      ((N : ℝ) / (p : ℝ) + 1) / normalizer (linSieve N p z (squarefree_primorialCopN N z)) z
         + (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4 := by
-  have hpos : 0 < normalizer (linSieve N p z hP) z := normalizer_pos _ hz
-  have herrSum : (linSieve N p z hP).errSum
-      (BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z))
+  have hpos : 0 < normalizer (linSieve N p z (squarefree_primorialCopN N z)) z := normalizer_pos _ hz
+  have herrSum : (linSieve N p z (squarefree_primorialCopN N z)).errSum
+      (BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z (squarefree_primorialCopN N z)) z))
       ≤ ∑ d ∈ (primorialCopN N z).divisors,
-          |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z) d| * err d := by
+          |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z (squarefree_primorialCopN N z)) z) d| * err d := by
     rw [BoundingSieve.errSum]
     exact Finset.sum_le_sum fun d hd => mul_le_mul_of_nonneg_left (hrem d hd) (abs_nonneg _)
-  have hmain : (linSieve N p z hP).siftedSum
-      ≤ ((AD (aSet N) p).card : ℝ) / normalizer (linSieve N p z hP) z
+  have hmain : (linSieve N p z (squarefree_primorialCopN N z)).siftedSum
+      ≤ ((AD (aSet N) p).card : ℝ) / normalizer (linSieve N p z (squarefree_primorialCopN N z)) z
         + (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4 :=
-    (siftedSum_le (linSieve N p z hP) hz).trans (add_le_add le_rfl (herrSum.trans hsum))
-  have hdiv : ((AD (aSet N) p).card : ℝ) / normalizer (linSieve N p z hP) z
-      ≤ ((N : ℝ) / (p : ℝ) + 1) / normalizer (linSieve N p z hP) z := by
+    (siftedSum_le (linSieve N p z (squarefree_primorialCopN N z)) hz).trans (add_le_add le_rfl (herrSum.trans hsum))
+  have hdiv : ((AD (aSet N) p).card : ℝ) / normalizer (linSieve N p z (squarefree_primorialCopN N z)) z
+      ≤ ((N : ℝ) / (p : ℝ) + 1) / normalizer (linSieve N p z (squarefree_primorialCopN N z)) z := by
     gcongr
     exact card_AD_aSet_cast_le N p
   simp only [S_C]
-  rw [← linSieve_siftedSum N p z hP]
+  rw [← linSieve_siftedSum N p z (squarefree_primorialCopN N z)]
   exact hmain.trans (add_le_add hdiv le_rfl)
 
 /-- 同上，再把 `normalizer` 换成 `sieveProd`（用 `sieveProd ≤ normalizer`）。 -/
-theorem siftedSum_le_plus_one_sieveProd (N p z : ℕ) (hP : Squarefree (primorialCopN N z))
+theorem siftedSum_le_plus_one_sieveProd (N p z : ℕ) 
     (hz : 1 ≤ z) (err : ℕ → ℝ)
-    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z hP).rem d| ≤ err d)
+    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z (squarefree_primorialCopN N z)).rem d| ≤ err d)
     (hsum : (∑ d ∈ (primorialCopN N z).divisors,
-        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z) d| * err d)
+        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z (squarefree_primorialCopN N z)) z) d| * err d)
       ≤ (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4) :
     (S_C (AD (aSet N) p) N ((z : ℕ) : ℝ) : ℝ) ≤
       ((N : ℝ) / (p : ℝ) + 1) / (sieveProd N z)
         + (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4 := by
-  have hbase := siftedSum_le_plus_one N p z hP hz err hrem hsum
+  have hbase := siftedSum_le_plus_one N p z hz err hrem hsum
   have hX : 0 ≤ (N : ℝ) / (p : ℝ) + 1 := by positivity
-  have hmono : ((N : ℝ) / (p : ℝ) + 1) / normalizer (linSieve N p z hP) z
+  have hmono : ((N : ℝ) / (p : ℝ) + 1) / normalizer (linSieve N p z (squarefree_primorialCopN N z)) z
       ≤ ((N : ℝ) / (p : ℝ) + 1) / (sieveProd N z) :=
-    div_le_div_of_nonneg_left hX (sieveProd_pos N z) (sieveProd_le_normalizer N p z hP hz)
+    div_le_div_of_nonneg_left hX (sieveProd_pos N z) (sieveProd_le_normalizer N p z hz)
   exact hbase.trans (add_le_add hmono le_rfl)
 
 /-- **合并后的最终陈述**：`B3PerPrime.lo_le` 的单点形式，前提三条（全部显式、且没有假命题）。
@@ -144,8 +144,8 @@ theorem siftedSum_le_plus_one_sieveProd (N p z : ℕ) (hP : Squarefree (primoria
 
 结论正是 `B3PerPrime.lo_le` 对单个 `p` 的那一行。 -/
 theorem lo_le_of_premises {N p z : ℕ} {ε : ℝ}
-    (hP : Squarefree (primorialCopN N z)) (hz : 1 ≤ z) (err : ℕ → ℝ)
-    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z hP).rem d| ≤ err d)
+    (hz : 1 ≤ z) (err : ℕ → ℝ)
+    (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z (squarefree_primorialCopN N z)).rem d| ≤ err d)
     (hErrSum : (∑ d ∈ (primorialCopN N z).divisors, ((d.divisors.card : ℝ)) ^ 2 * err d)
       ≤ (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4)
     (hnumeric : ((N : ℝ) / (p : ℝ) + 1) / (sieveProd N z)
@@ -155,9 +155,9 @@ theorem lo_le_of_premises {N p z : ℕ} {ε : ℝ}
   have herrn : ∀ d ∈ (primorialCopN N z).divisors, 0 ≤ err d :=
     fun d hd => (abs_nonneg _).trans (hrem d hd)
   have hsum : (∑ d ∈ (primorialCopN N z).divisors,
-        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z) d| * err d)
+        |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z (squarefree_primorialCopN N z)) z) d| * err d)
       ≤ (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4 :=
-    (weightedErrSum_le_card_sq N p z hP hz err herrn).trans hErrSum
-  exact (siftedSum_le_plus_one_sieveProd N p z hP hz err hrem hsum).trans hnumeric
+    (weightedErrSum_le_card_sq N p z hz err herrn).trans hErrSum
+  exact (siftedSum_le_plus_one_sieveProd N p z hz err hrem hsum).trans hnumeric
 
 end Li2026
