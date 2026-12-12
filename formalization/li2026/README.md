@@ -12,10 +12,10 @@ import Conjectures.Goldbach.Li2026.Setup
 
 这是**平台题仓**（`goldbach-work`）的模块路径，本仓库没有 `lakefile.toml`、也没有那棵 `Conjectures/` 树，因此 `lake env lean` 在这里会报 `unknown module prefix` / 找不到文件。
 
-**想编译**：把本目录的 22 个文件原样放进平台题仓
+**想编译**：把本目录的 45 个文件原样放进平台题仓
 
 ```
-goldbach-work/lean/Conjectures/Goldbach/Li2026/      ← 其中 21 个文件（Li2026/ 下同名）
+goldbach-work/lean/Conjectures/Goldbach/Li2026/      ← 其中 44 个文件（Li2026/ 下同名）
 goldbach-work/lean/Conjectures/Goldbach/             ← Li2026PaperImpliesFrozen.lean（顶层，import 路径不带 Li2026/）
 ```
 
@@ -34,7 +34,7 @@ lake env lean Conjectures\Goldbach\Li2026\S3NumericBridge.lean      # 示例
 
 ## 性质
 
-- **22 个文件 / 3564 行 / 173,200 字节**（工作区计数）。仓库内合计 173,199 字节：`Sieve.lean` 里唯一的一处 CRLF 被 Git 的 `core.autocrlf` 归一化为 LF，其余 21 个文件与工作区逐字节相同；这一处换行差异不影响编译。
+- **45 个文件 / 8,261 行 / 416,829 字节**（2026-12-12 15:30 按工作区重算；早先的「22 个文件 / 3564 行」是本层刚落地时的快照，已过时）。个别文件存在 CRLF/LF 归一化差异，不影响编译。
 - **全部 `sorry`-free**：源码里 `sorry` 一词只出现在注释/docstring 的「no `sorry`, no axioms」说明句中，没有一处 `sorry` tactic。
 - **无新公理**：`#print axioms` 覆盖到的全部定理只依赖 `[propext, Classical.choice, Quot.sound]`（没有 `sorryAx`、没有自定义 `axiom`）。
 - 数值一律写成整数分数（如 `12902021/1000000`），由 `norm_num`/`linarith` 收口；不用 `native_decide`、不用 `interval_cases` 猜点。
