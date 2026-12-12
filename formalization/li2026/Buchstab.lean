@@ -227,8 +227,14 @@ theorem buchstabf_nonneg {u : ℝ} (h : 2 ≤ u) : 0 ≤ buchstabf u := by
   exact div_nonneg (mul_nonneg (by positivity) hlog) hu.le
 
 /-- The linear-sieve pair `F`, `f` with the properties used in (16).  All fields are
-**parameters**: nothing here is an axiom, and no instance is claimed for `buchstabF`,
-whose recurrence beyond `u = 3` is not solved in this file. -/
+**parameters**: nothing here is an axiom, and no instance is claimed in this file.
+
+The domain of `f_pos` and the right--hand side of `F_recurrence` were corrected (they were
+unsatisfiable for Iwaniec's pair): the paper's `f` vanishes on `(0,2]`
+(`main.tex:346`), so positivity of `f` can only be demanded on `(2,∞)`; and the delay
+equation is `(sF)' = f(s-1)`, not `F(s-1)`.  The two candidate right sides already differ
+at `u = 5/2` by a factor `2.5` (`Li2026.buchstabfi_two_lt_buchstabFI_two` in
+`S1PaperExpr.lean`). -/
 structure IwaniecSieveData where
   F : ℝ → ℝ
   f : ℝ → ℝ
@@ -238,8 +244,10 @@ structure IwaniecSieveData where
   f_nonneg : ∀ u : ℝ, 2 ≤ u → 0 ≤ f u
   /-- Positivity of `F` (excludes the degenerate `F ≡ 0` reading of (16)). -/
   F_pos : ∀ u : ℝ, 0 < u → 0 < F u
-  /-- Positivity of `f` (excludes the degenerate `f ≡ 0` reading of (16)). -/
-  f_pos : ∀ u : ℝ, 0 < u → 0 < f u
-  F_recurrence : ∀ u : ℝ, 3 < u → HasDerivAt (fun v => v * F v) (F (u - 1)) u
+  /-- Positivity of `f` on `(2,∞)` (excludes the degenerate `f ≡ 0` reading of (16)); note
+  that the genuine `f` vanishes on `(0,2]` (`main.tex:346`). -/
+  f_pos : ∀ u : ℝ, 2 < u → 0 < f u
+  /-- The Iwaniec delay equation `(sF)' = f(s-1)` for `s > 3` (`main.tex:347-348`). -/
+  F_recurrence : ∀ u : ℝ, 3 < u → HasDerivAt (fun v => v * F v) (f (u - 1)) u
 
 end Li2026

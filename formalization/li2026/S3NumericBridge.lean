@@ -1,5 +1,6 @@
 import Conjectures.Goldbach.Li2026.S3ExpansionCop
 import Conjectures.Goldbach.Li2026.S3BoundExpr
+import Conjectures.Goldbach.Li2026.BuchstabData
 import Conjectures.Goldbach.Li2026PaperImpliesFrozen
 
 /-!
@@ -120,5 +121,34 @@ theorem s3_le_constant {N : ℕ} {D : IwaniecSieveData}
 theorem s3_weight_exceeds_final_constant :
     (7891266 / 1000000 : ℝ) < 2 * (10.436523 : ℝ) := by
   norm_num
+
+/-! ## 去掉自由参数 `D`：`D = buchstabData` 的证书
+
+`S3Certificate N D` 里的 `D : IwaniecSieveData` 是自由参数，任何错误的 `F/f` 也能满足它；
+`BuchstabData.lean` 给出忠实实例 `buchstabData`（时滞方程解，`(sF)' = f(s-1)` 已证）后，
+下面把证书固定在这个实例上，数值结论才真正锁定了 Iwaniec 的切换函数。
+旧的带 `D` 版本 (`S3Certificate`/`s3_le_constant`) 全部保留，二者并存。 -/
+
+/-- `D`-free version of `S3Certificate`: both inputs are now about the genuine
+Buchstab delay-equation solutions. -/
+structure S3Certificate' (N : ℕ) : Prop where
+  /-- B3：Chen 双筛 + switching + Buchstab 展开给出的 (16) 左端比较（`D = buchstabData`）。 -/
+  sieve_le_integral : S3winC N ≤ S3boundD N
+  /-- B4：`main.tex:400-404` 的数值积分上界（`k = 12.3`，`H = H_{1/2}`，`h = h_{1/2}`）。 -/
+  integral_le :
+    s3main buchstabData
+      ≤ (10.436523 : ℝ) * Real.exp (-Real.eulerMascheroniConstant) / 2
+
+/-- **主定理（无自由参数）**：`S3Certificate' N` ⇒ `S3winC N ≤ 10.436523 · theta N`，
+即 `main.tex:405` 的 `S₃ ≤ 10.436523 · C(N)N/(log N)²`，其中 `F/f` 固定为
+`BuchstabData.buchstabData`，不再是任意满足结构体的数据。 -/
+theorem s3_le_constant' {N : ℕ} (hcert : S3Certificate' N) (hN : 1 ≤ N) :
+    S3winC N ≤ (10.436523 : ℝ) * theta N := by
+  have h1 : S3winC N ≤ S3bound N buchstabData := by
+    simpa only [S3boundD] using hcert.sieve_le_integral
+  have h2 : s3main buchstabData
+      ≤ (10.436523 : ℝ) * Real.exp (-Real.eulerMascheroniConstant) / 2 :=
+    hcert.integral_le
+  exact s3_le_constant (D := buchstabData) ⟨h1, h2⟩ hN
 
 end Li2026
