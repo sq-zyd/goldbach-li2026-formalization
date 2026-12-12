@@ -79,7 +79,11 @@ noncomputable def weightedApError (N d : ℕ) : ℝ := ((d.divisors.card : ℝ))
 theorem weightedApError_nonneg (N d : ℕ) : 0 ≤ weightedApError N d :=
   mul_nonneg (by positivity) (apError_nonneg N d)
 
-/-- **唯一新前提**：AP 素数分布在水平 `θ` 上按 `log ^ (-A)` 衰减（逐模数、`τ(d)` 权）。 -/
+/-- **唯一新前提（点值版，仅供陈述）**：AP 素数分布在水平 `θ` 上按 `log ^ (-A)` 衰减（逐模数、`τ(d)` 权）。
+
+注意：点值版**不足以**推出 `SieveRemainderBound θ`——把它对 `N^θ` 个模数求和只得到
+`N^{1+θ} · log ^ (-A) N`，对任何 `A` 都不能被 `N · log ^ (-A') N` 吸收
+（`N^{θ} · log ^ (-A) N → ∞`）。实际主定理请用下面的求和版 `ApDistributionSum`。 -/
 def ApDistribution (θ : ℝ) : Prop :=
   ∀ A : ℝ, 0 < A → ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop,
     ∀ d : ℕ, d ∈ Finset.Icc 1 ⌊(N : ℝ) ^ θ⌋₊ →
