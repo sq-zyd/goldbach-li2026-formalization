@@ -11,9 +11,9 @@ import Conjectures.Goldbach.Li2026.S3BoundExpr
 
 两个缺口作为**假设**（`lab/blockers.md` B3/B4），不是公理：
 
-* `sieve_le_integral : S3sumC N ≤ S3bound N D L` —— (15) 的 Buchstab 展开 + Iwaniec
+* `sieve_le_integral : S3sumC N ≤ S3bound N D` —— (15) 的 Buchstab 展开 + Iwaniec
   线性筛 + Chen 双筛的切换式，属研究级输入（B3）；
-* `integral_le : s3main D L ≤ 10.436523 · e^{-γ}/2` —— `main.tex:400-404` 的二维/三维
+* `integral_le : s3main D ≤ 10.436523 · e^{-γ}/2` —— `main.tex:400-404` 的二维/三维
   数值积分，`main.tex:407` 说 "by numerical calculations"（B4）。
 
 `main.tex:575-577` 的最终合成是**十五项带权组合**
@@ -32,16 +32,16 @@ open scoped intervalIntegral
 
 /-- (16) 的两条未证输入：筛法给出 `S3sumC ≤ S3bound`（B3），数值积分给出
 `s3main ≤ 10.436523·e^{-γ}/2`（B4）。二者都是**假设参数**，不是公理。 -/
-structure S3Certificate (N : ℕ) (D : IwaniecSieveData) (L : LichtmanInput) : Prop where
+structure S3Certificate (N : ℕ) (D : IwaniecSieveData) : Prop where
   /-- B3：Chen 双筛 + switching + Buchstab 展开给出的 (16) 左端比较。 -/
-  sieve_le_integral : S3sumC N ≤ S3bound N D L
+  sieve_le_integral : S3sumC N ≤ S3bound N D
   /-- B4：`main.tex:400-404` 的数值积分上界（`k = 12.3`，`H = H_{1/2}`，`h = h_{1/2}`）。 -/
-  integral_le : s3main D L ≤ (10.436523 : ℝ) * Real.exp (-Real.eulerMascheroniConstant) / 2
+  integral_le : s3main D ≤ (10.436523 : ℝ) * Real.exp (-Real.eulerMascheroniConstant) / 2
 
 /-- **主定理**：两条输入 ⇒ `S3sumC N ≤ 10.436523 · C(N)N/(log N)²`，
 即 `main.tex:405` 的 `S₃ ≤ 10.436523 C(N)N/(log N)²`。 -/
-theorem s3_le_constant {N : ℕ} {D : IwaniecSieveData} {L : LichtmanInput}
-    (hcert : S3Certificate N D L) (_hN : 1 ≤ N) :
+theorem s3_le_constant {N : ℕ} {D : IwaniecSieveData}
+    (hcert : S3Certificate N D) (_hN : 1 ≤ N) :
     S3sumC N ≤ (10.436523 : ℝ) * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
   have hg : (0 : ℝ) < Real.exp Real.eulerMascheroniConstant := Real.exp_pos _
   have hM : (2 / Real.exp Real.eulerMascheroniConstant)
@@ -66,8 +66,8 @@ theorem s3_le_constant {N : ℕ} {D : IwaniecSieveData} {L : LichtmanInput}
         * (Real.exp (-Real.eulerMascheroniConstant)
             * Real.exp (-Real.eulerMascheroniConstant))
         * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
-    calc S3sumC N ≤ S3bound N D L := hcert.sieve_le_integral
-      _ = ((2 / Real.exp Real.eulerMascheroniConstant) * s3main D L)
+    calc S3sumC N ≤ S3bound N D := hcert.sieve_le_integral
+      _ = ((2 / Real.exp Real.eulerMascheroniConstant) * s3main D)
             * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
             unfold S3bound
             ring

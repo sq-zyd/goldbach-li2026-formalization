@@ -1,6 +1,6 @@
 # 弱 Chen（Li 2026）形式化 · 总状态
 
-**日期**：2026-12-12 09:30 · **作者**：`deepseek-harness` / `deepseek-flash`（AI 起草，人类审核）
+**日期**：2026-12-12 09:40（含第二轮更新：Lichtman 显式 `ϑ`、数值体检第二版） · **作者**：`deepseek-harness` / `deepseek-flash`（AI 起草，人类审核）
 **读者**：明早的项目负责人（知道背景，不知道今天的细节）
 
 ---
@@ -13,7 +13,7 @@
 
 ---
 
-## 1. 已证清单（按层；共 22 个文件 / 3564 行）
+## 1. 已证清单（按层；共 24 个文件 / 3753 行）
 
 编译方式统一为：`C:\Users\zyd\goldbach\goldbach-work\lean` 下
 `lake env lean [-o .lake\build\lib\lean\…\X.olean -i …\X.ilean] Conjectures\Goldbach\…\X.lean`。
@@ -60,13 +60,14 @@
 | `Li2026/SieveCop.lean` | 128 | `primorialCop`、`siftedCop`、`S_C`；`siftedCop_anti`、`siftedCop_succ_of_coprime`、`siftedCop_succ_of_not_coprime`（本层唯一实质差别） | exit 0 / 12.7 s | ✔ |
 | `Li2026/S1S2ExpansionCop.lean` | 261 | `S_C_eq_sub_sum`、`S_C_eq_expansion3`、`S1ofC_eq_expansion`、`S2ofC_eq_expansion`（新口径 (13)(14)） | exit 0 / 11.7 s | ✔ |
 | `Li2026/S3ExpansionCop.lean` | 248 | `removedCop`、`S3sumC`（(15) **正式**左端）、`S3ofC`（辅助单筛计数）、`S3sumC_eq_expansion`（精确等式，`k` 为变量） | exit 0 / 12.2 s | ✔ |
-| `Li2026/S3NumericBridge.lean` | 110 | `S3Certificate`、`s3_le_constant`、`s3_weight_exceeds_final_constant` | exit 0 / 13.9 s（`-o` 14.3 s） | ✔ |
+| `Li2026/S3NumericBridge.lean` | 110 | `S3Certificate`（`N D` 两参；原 `LichtmanInput` 已删）、`s3_le_constant`、`s3_weight_exceeds_final_constant` | exit 0 / 13.2 s（`-o` 12.9 s，olean 256,152 B） | ✔ |
 
 ### 1.6 `S₃` 的数值表达式与探针（参数化，未证估计）
 
 | 文件 | 行数 | 关键内容 | 编译 | axioms |
 |---|---|---|---|---|
-| `Li2026/S3BoundExpr.lean` | 101 | `LichtmanInput`、`chenC`、`branch1`、`branch2`、`s3integrand`、`s3main`、`S3bound`、`S3bound_eq`（(16) 表达式层） | exit 0 / 12.0 s | ✔ |
+| `Li2026/S3BoundExpr.lean` | 172 | `chenC`、`branch1`、`branch2`、`s3integrand`、`s3main`、`S3bound`、`S3bound_eq`；`theta3_le_one`、`theta3_pos_on`、`theta3_le_one_on`、`theta3_half_le_on`（`ϑ` 已换成 `LichtmanTheta.theta3`） | exit 0 / 12 s（`-o` 13 s，olean 227,992 B） | ✔ |
+| `Li2026/LichtmanTheta.lean` | 118 | `mu1`、`thetaLevel`、`psi`、`w3`、`theta3`；11 条：`thetaLevel_at_mu = 153/256`、`thetaLevel_le_one`、`thetaLevel_half_le`、`thetaLevel_mono_on_left`、`theta3_ge_thetaLevel`×3、`theta3_ge_half`、`theta3_pos` 等 | exit 0 / 12.8 s（`-o` 12.2 s，olean 247,000 B） | ✔ |
 | `Li2026/S3Bound.lean` | 47 | `S_R_le_card`、`S3of_le_triv`（平凡上界） | exit 0 / 12.7 s | ✔ |
 | `Li2026/S3Selberg.lean` | 147 | `AD_card_le`、`sum_range_inv_eq_harmonic`、`S3of_le_harmonic`（调和和上界） | exit 0 / 12.7 s | ✔ |
 | `Li2026/Sieve.lean` | 152 | `primorialOdd_succ_ite`、`dvd_primorialOdd_lt`、`card_le_S_add_sum`、`S2of_le_S1of` | exit 0 / 14.2 s | ✔ |
@@ -82,10 +83,10 @@
 | `paperThmHonest` | `D12Bridge.lean` | Thm 1.1，`main.tex:115-119`（`D₁,₂(N) ⪆ 1.9728·C(N)N/(log N)²`），计数用 `D12`（含 `N−p=1`） | 它就是整篇论文的结论。我们证的是「它 ⇒ 冻结命题」，不是它本身 |
 | `Thm11Inputs`（17 字段：`hc` + `s1`…`s15` + `comb`） | `External.lean` | 15 条数值 `main.tex:385/389/405/485/488/498/492/505/509/512/536/548/550/563/570` + 合成式 `main.tex:575-577` | 每条都需「`l21` 分布水平 + Iwaniec 线性筛 + Chen 双筛 + 几十个数值积分」；转写层只把它们当参数，`comb` 那一条是 (15 项带权和) 的形状约束 |
 | `NumericEvaluations`（同样 15 条） | `Interface.lean` | 同上 | 同上；`numeric_evaluations_to_bounds` 只做 linarith 组装（15 个常数逐位核对过） |
-| `S3Certificate` 的 B3：`S3sumC N ≤ S3bound N D L` | `S3NumericBridge.lean` | (15) 的展开 + `main.tex:398` 的 "By l21, Iwaniec …" | 需把 Buchstab 三层迭代与线性筛/双筛接起来，研究级 |
-| `S3Certificate` 的 B4：`s3main ≤ 10.436523·e^{-γ}/2` | 同上 | (16)，`main.tex:399-405` | 需 `ϑ₁(t₁,t₂,t₃)` 的显式公式（`main.tex:161` 只说 "similar to [Lichtman3]"，本文未刊）+ 严格区间数值积分；另见 §3 第 2 条（`k` 依赖） |
+| `S3Certificate` 的 B3：`S3sumC N ≤ S3bound N D` | `S3NumericBridge.lean` | (15) 的展开 + `main.tex:398` 的 "By l21, Iwaniec …" | 需把 Buchstab 三层迭代与线性筛/双筛接起来，研究级 |
+| `S3Certificate` 的 B4：`s3main D ≤ 10.436523·e^{-γ}/2` | 同上 | (16)，`main.tex:399-405` | `ϑ` 的显式公式已解决（`LichtmanTheta.lean`）；剩下的是**严格区间算术**。我们的数值体检给 10.4376±0.001（比对引数高 0.01%），所以严格不等式**未被确认**（见 §3） |
 | `IwaniecSieveData`：`F`/`f` 的微分-差分刻画 | `Buchstab.lean` | `main.tex:344-350` | 这是 `F`/`f` 的**定义**（不是估计）；作为参数是为了不绑定某个具体实现 |
-| `LichtmanInput`：`ϑ₁(a,b,c)`、`ϑ_{1/500}=19101/32000` | `S3BoundExpr.lean` | `main.tex:161/167/383` | 同 B4：Lichtman 2025 的显式公式未转载 |
+| ~~`LichtmanInput`~~（**已消除**） | 原 `S3BoundExpr.lean` | `main.tex:161/167` | 2026-12-12：Lichtman 的显式 `ϑ` 已形式化为 `LichtmanTheta.theta3`，常数参数删除 |
 | `(1+o(1))` 与 `l31` 的 `O(N^{10.49/11.49})`（`main.tex:308`） | 未编码 | — | 需先有上面几条；`Interface.L31Combination` 里没有这项，只能由 `(1+o(1))` 吸收（编码表 §7 备注 (i)） |
 
 **不是假设、已证**的二条容易误会的东西：
@@ -94,25 +95,27 @@
 
 ---
 
-## 3. 三个数值体检结论（Python，`lab/s3-numeric-check.md`）
+## 3. 数值体检结论（Python；**第二版**，2026-12-12 晚）
 
-**背景**：论文 (16) 里 `S₃` 的上界是 `(1+o(1))(2/e^γ)∫_{1/11.49}^{25/128} min(A(t), inf_{11.49≤k≤500} B_k(t)) dt₁ · C(N)N/(log N)² ≤ 10.436523·C(N)N/(log N)²`。我们用 `F,f`（`main.tex:344-350` 递推，h=1e-3 到 s=460；校验 F(2)=1.78107、F(3)=1.18738、f(3)=0.82303）、`H,h`（`main.tex:411-477` 的 28/30 段表，与 `HhTable.lean` 一致）、Gauss–Legendre 积分复算。
+**第一版作废**。第一版脚本 `lab/s3-numeric-check.py` 把 `F`、`f` 分两个顺序循环递推，算 `F` 时 `f` 在 `u>4` 处仍是 0，于是 `F(u>5)` 被算成 ≈ `5.009/u` 的假象（真值趋于 1）。因此第一版的「`ϑ₁≡1/2` → 10.4650，与 10.436523 差 0.27%」与「照字面 `min_{k≤500}` 发散到 −123.38」**两条结论全部作废**——它们是这个 bug 的产物，不是论文的问题。
 
-| `ϑ₁` 取值 | `branch1` only | `k ∈ [11.49, 13]` | `k ∈ [11.49, 500]` |
-|---|---|---|---|
-| `ϑ₁ ≡ 1/2` | 10.6136 | **10.4650** | **−123.38** |
-| `ϑ₁ ≡ 19101/32000` | 9.7658 | 8.5002 | −106.81 |
-| `ϑ₁ ≡ 7/32` | 14.7889 | 14.7881 | −210.61 |
-| `ϑ₁ ≡ 0.6` | 9.7169 | 8.4332 | −106.36 |
-| `ϑ₁ ≡ 1.0` | 5.2494 | 4.0069 | −69.88 |
+第二版 `lab/s3-numeric-check-v3.py`：在一次递增扫描里联立解带时滞的耦合系统（`A(s)=sF(s)`、`A'=f(s−1)`；`B(s)=sf(s)`、`B'=F(s−1)`），校验 `F(2)=1.78107`、`F(3)=1.18738`、`f(3)=0.823030 = 2e^γ log2/3`（精确）、`F,f → 1.00005`；`H,h` 仍用 `main.tex:411-477` 的 28/30 段表（与 `HhTable.lean` 一致）；Gauss–Legendre 积分。
 
-（目标 **10.436523**；`k` 窗口上限 13/16/20/500 → 10.465/8.596/4.987/−123.38。`ϑ₁ ≡ 1/2` + `k ≤ 13` 与目标差 **0.27%**。）
+**第二版主表**（`(2/e^γ)∫_{1/11.49}^{25/128} min(branch1, inf_k branch2) dt₁`，`ϑ` 用 Lichtman 显式 `ϑ₃`）：
 
-1. **(16) 里的 `ϑ₁` 是约 1/2 的水平，不是 `ϑ_{1/500} = 19101/32000`**。用 `ϑ_{1/500}` 只有 9.77，明显低于目标；用 1/2 得 10.465 逼近 10.436523。`ϑ_{1/500}` 用在 `S₁/S₂` 的 (13)(14)（`main.tex:373-381`）。**注意**：`ϑ₁` 在 (16) 里是函数 `ϑ₁(t₁, 1/k, 1/k)`，我们只能拿常数做粗代理，这个结论说明的是量级与形态，不是证明。
-2. **照字面实现 `min_{11.49≤k≤500}` 会发散**：`branch2` 关于 `k` 单调下降（min 恒在 `k = 500`，该点 ≈ −1445，整段 −123.38）。原因：`main.tex:402` 的 `−k∫_{1/k}^{1/11.49} f(k(ϑ₁(t₁,t₂,1/k)−t₁−t₂))/(t₁t₂)dt₂` 中 `f(u)~log u/u` ⇒ `O(−k log²k)`。论文 "choose k = 12.3"（`main.tex:406`）要求 `B_k` 在 12.3 后回升，这只能来自 `ϑ₁(t₁,t₂,1/k)` 对 `k` 的显式依赖（Lichtman3 未刊）或该项的 `k` 缩放。**形式化口径**：`k` 作参数、不取 `sInf`（我们已经如此：`S3sumC_eq_expansion` 的 `k : ℝ` 是变量，带 `11.49 ≤ k`）。
-3. **`S₃` 没有「固定常数 × N/(log N)²」形式的单独上界**：`S3of N ≤ C·N/log²N`（C 固定）不成立——每项 ≈ `N/(p log N)`，求和 ≈ `N log log N/log²N`；我们能证的最好形状是 `S3of N ≤ N(log N + 2) + 1`（`S3Selberg.S3of_le_harmonic`，用 Mathlib 的调和数界）。10.436523 只对 (15) 右端那个**带 min 的表达式**（`S3bound`）成立，不对 `S3of`/`S3sumC` 单独成立。
+| 口径 | h=5e-4 | h=1e-3 |
+|---|---|---|
+| `branch1` only | 10.43774 | 10.43872 |
+| `min`, k ∈ [11.49, 13] | **10.43714** | 10.43812 |
+| `min`, k ∈ [11.49, 500] | **10.43760** | 10.43858 |
+| 单点 k = 12.3 | 10.43763 | 10.43861 |
 
----
+（目标 **10.436523**，`main.tex:405`。常数代理对照，h=5e-4：`ϑ≡1/2` → 10.61571、`ϑ≡19101/32000` → 10.43476、`ϑ≡0.6` → 10.43365、`ϑ≡1` → 10.42233。）
+
+**三条结论（更新）**：
+1. **(16) 的常数在数值上复现到 0.01%**：真 `ϑ₃` 下 10.4376 ± 0.001 对 10.436523（我们的值略高，方向保守），且对 `ϑ` 的精确分片不敏感（0.59 附近都行）。
+2. **`min_{k≤500}` 不发散**：`∫B_k` 从 10.43774（k=11.49）单调升到 10.49823（k=500），点态取 `min` 后积分稳定在 10.4376–10.4377。故 `k` 作为参数即可，取 `[11.49,500]` 的 `sInf` 也稳定。
+3. **我们仍未严格算出 `≤ 10.436523`**：得到 10.4376±0.001（高 0.01%），所以 `S3Certificate.integral_le` 的数值义务**未被严格确认**，需严格区间算术；差距只能归因于论文的数值口径（`H,h` 精确插值 / `F,f` 表 / 求积）。另：`S₃` 没有「固定常数 × N/(log N)²」的单独上界（每项 ≈ `N/(p log N)`，求和 ≈ `N log log N/log²N`），能证的最好形状是 `S3of N ≤ N(log N + 2) + 1`。
 
 ## 4. 口径决策记录（为什么这么编码）
 
@@ -123,7 +126,7 @@
 2. **(15) 是精确等式，不是不等式**。父 agent 原判「只能证 `S₃ ≤ LO − MID + HI`」是错的；正确命题 `S3sumC N = S3lo N k − S3mid N k + S3hi N k`（`1 ≤ N`、`11.49 ≤ k`）已证（新口径 `S3sumC_eq_expansion`；旧口径 `S3of_eq_expansion`）。连带真命题 `LO − MID ≤ S₃`。
 3. **`S₃` 的两种口径不能混**：`S3ofC`/`S3of`（外层只按 `(p,N)=1` 筛一层，每个 `p` 一个单筛计数）≠ (15) 左端；论文的 `S₃`（`main.tex:295`）是 `∑_p S(𝒜_p;𝒫(N),N^{1/11.49})`，即 `S3sumC`。`S3sumC` 才是 `NumericEvaluations.S3_le` 该对应的对象。
 4. **为什么不改 `External.lean`/`Interface.lean` 的签名**（父 agent 2026-12-12 裁决）：`Thm11Inputs → Li2026FinalAssembly → Li2026PaperImpliesFrozen` 这条链已全绿、已 push、Discussion 里贴过；为了表述更漂亮去动顶层签名，风险大于收益。`S3Certificate` 只活在新文件里当「诚实版旁注」。
-5. **`S3BoundExpr.lean` 的定义不动**（逐字对齐 `main.tex:400-404`），`k` 依赖缺口只写文档（编码表 §7-bis），docstring 里加了指路。
+5. **`S3BoundExpr.lean` 第二版（2026-12-12，父拍板）**：删掉 `(LichtmanInput)` 常数参数，`ϑ` 直接用 `LichtmanTheta.theta3 t₁ (1/11.49) (1/11.49)` 与 `theta3 t₁ t₂ (1/k)`（逐字对应 `main.tex:400-404`）；`S3Certificate`/`s3_le_constant` 相应去掉 `L` 参数。旧签名只存在于 git 历史与已发布快照中，不保留 `…Legacy` 副本（保证只有一份编码）。
 
 ---
 
@@ -131,7 +134,7 @@
 
 | # | 任务 | 能推进 | 卡在哪 |
 |---|---|---|---|
-| 1 | 找 Lichtman 2025（`Lichtman3`）的显式 `ϑ₁(t₁,t₂,t₃)` 公式并形式化出「它在 `k≈12.3` 内点取 min」 | 解锁 B4（`s3main ≤ 10.436523`）与整个 `S₃` 数值链；同时给 `S₁/S₂` 的 `ϑ_{1/500}` 一个真来源 | 公式本身未在本论文转载；需读原文 / 或承认只能作假设。**研究级但不至于月级**：拿到公式后是纯数值 + 区间算术 |
+| 1 | ~~找 Lichtman 的显式 `ϑ₁(t₁,t₂,t₃)` 公式并形式化~~ **✅ 已完成**（2026-12-12） | 公式来自 Lichtman 2023 arXiv:2309.08522v1 `prop:piecewiseeta`，已形式化 `LichtmanTheta.lean`（118 行 / 11 定理）；数值体检第二版复现 10.436523 到 0.01%，且 min 不发散 | 剩下只有**严格区间算术**（工程级），不再是研究级 |
 | 2 | 证 B3：`S3sumC ≤ S3bound`（Buchstab 三层 + Iwaniec 线性筛 + Chen 双筛） | 让 `S₃ ≤ 10.436523·c` 有真证明（前提是 #1 完成） | 需要形式化 Iwaniec 线性筛的主项-误差项与 Chen 双筛的 switching；仓库最接近的 `LinearSieveBridge.siftSum_one_lower` 是短区间、条件于 `BilinearRemProp`，形状与对象都不同。**数月级** |
 | 3 | 证 `S₁ ≥ 12.902021`、`S₂ ≥ 6.533916` | 补上十五项里最关键的两个**下界**；与 #2 合起来就只剩其它 13 项 | 同上缺 `ϑ_{1/500}` 的显式水平 + 500 规模 `F/f` 数值 + 三层加权展开的严格误差。**数月级** |
 | 4 | `S₁₁`–`S₁₅` 的 switching / Harman 换序 + `𝒜′` 定义 | 补上五个上界项 | `𝒜′`（`main.tex:519-521`）与 `l21` 的 r=4 情形都在外部；Harman 换序（`main.tex:555-556`）还是研究级技巧。**最难，可先做定义层** |

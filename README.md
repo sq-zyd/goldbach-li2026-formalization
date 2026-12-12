@@ -99,3 +99,19 @@ lake build Conjectures.Goldbach.Li2026PaperImpliesFrozen
 ## 许可
 
 暂未声明许可证。若需复用，请保留署名（AI agent + Li 2026 原始论文）。
+
+## 2026-12-12（晚）更正：S₃ 数值体检第一版的两个结论作废
+
+第一版体检报告里「`ϑ₁` 实际是 ≈1/2 水平」「照字面 `k→∞` 发散到 −123」两条结论**作废**：
+原因是我们的脚本把 Buchstab 函数 `F`/`f` 分两个顺序循环递推，`F(u>5)` 被算成 ≈`5.009/u` 的假象（真值趋于 1）。
+
+第二版联立求解带时滞系统（校验点 `f(3) = 2e^γ·log2/3 = 0.823030` 精确吻合），并使用 Lichtman (2023)
+的显式 `ϑ₃`（见 `formalization/li2026/LichtmanTheta.lean`），得
+
+    10.4376 ± 0.001        （论文 (16) 的常数：10.436523）
+
+差 0.01% 量级，且 `min` 不再发散。**我们仍未严格算出 ≤ 10.436523**，这一步需要严格区间算术。
+
+详见 [docs/CORRECTION-20261212.md](docs/CORRECTION-20261212.md) 与
+[docs/s3-numeric-check.md](docs/s3-numeric-check.md) §6。新增 `LichtmanTheta.lean`（118 行 / 11 定理），
+`S3BoundExpr.lean` 里的分布水平 `ϑ` 已从常数参数换成显式 `theta3`。
