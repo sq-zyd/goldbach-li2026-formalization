@@ -25,11 +25,31 @@
 | `ApDistributionOfL21.lean` | `Li2026.L21Input`、`apDistributionSum_of_l21` | `θ = 19101/32000` 的具名输入（**不证**） |
 | `L21SmallModulus.lean` | `L21SmallInput`、`L21SignedInput` | 按论文 `main.tex:187-190` 口径重写的输入（求和限 `q \| P(N^{1/500})`） |
 
-所以本目录能对外声称的最强结论是：
+### 输入的精确清单（按代码，2026-12-13 更正）
+
+早期文档把输入写成「l21 + 数值」，**不精确**。按 `S1PaperExpr.lean` 的实际签名，定理链吃的是**两条**输入：
+
+| # | 输入 | 声明位置 | 内容 | 状态 |
+|---|---|---|---|---|
+| 1 | `S1NumericInput` / `S1PaperInput` | `S1PaperExpr.lean:280` / `:265` | `12902021/1000000 ≤ S1paperBracket`（即 (17) 括号 ≥ 12.902021） | 外部数值输入（论文 `main.tex:383` 也只写 "By numerical calculations"） |
+| 2 | `S1PaperSieveLower` | `S1PaperExpr.lean:252` | `∀ᶠ N, S1paperExpr N ≤ S1expC N`，即 `(17) ≤ S₁` 的**整条筛法步** | **输入**。它内部需要 l21 **和** Iwaniec well-factorable 线性筛 **和** Lichtman switching —— 三者都还没在本仓库证 |
+| 3 | `L21Input` / `L21SmallInput` / `L21SignedInput` | `ApDistributionOfL21.lean:?` / `L21SmallModulus.lean:?` | l21 本身（水平 `19101/32000`） | **声明了但尚未接线**：它只是输入 2 的一个子成分，目前还没有定理把 `L21Input` 与 `S1PaperSieveLower` 连起来 |
+
+**所以准确的说法是**：现行形式化的结论为
 
 ```
-L21Input ⇒ S1of N ≥ (12902021/1000000) · C(N)·N/(log N)²
+S1PaperSieveLower + S1NumericInput ⇒ S1LowerBoundEv
 ```
+
+即 `S1LowerBoundEv_of_paper (hSieve : S1PaperSieveLower) (hNum : S1PaperInput)`（`S1PaperExpr.lean:309`）。其中「筛法步」这一条**不只是 l21**——把 l21 形式化解决了，也还需要 Iwaniec 线性筛的符号和装配（研究级，但无基础缺失，估计 2,000–3,000 行）。
+
+能对外声称的最强结论因此是：
+
+```
+S1PaperSieveLower ⇒ S1of N ≥ (12902021/1000000) · C(N)·N/(log N)²
+```
+
+（外加无条件的那一档 `θ < 1/2 ⇒ s1Constant θ · θ(N) ≤ S1of N`。）
 
 以及（**无条件**、但常数更弱的那一档）：
 
