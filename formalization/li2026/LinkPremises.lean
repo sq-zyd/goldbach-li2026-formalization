@@ -132,16 +132,18 @@ theorem siftedSum_le_plus_one_sieveProd (N p z : ℕ)
     div_le_div_of_nonneg_left hX (sieveProd_pos N z) (sieveProd_le_normalizer N p z hz)
   exact hbase.trans (add_le_add hmono le_rfl)
 
-/-- **合并后的最终陈述**：`B3PerPrime.lo_le` 的单点形式，前提三条（全部显式、且没有假命题）。
+/-- **（已废弃，v1 规格）** 合并后的陈述：`B3PerPrime.lo_le` 的单点形式，前提三条。
 
-* `hrem`：`rem` 的逐 `d` 包络（分布输入，`main.tex:295` / `l31`）；
-* `hErrSum`：`∑_{d | P} #(divisors d)²·err_d ≤ z²(1+log z)⁴`（纯数值，`P = primorialCopN N z`）——
-  这里多出 `#(divisors d)²` 这一层，是因为 `lambdaSquared` 按「`lcm a b = d` 的有序对」求和，
-  `|λ²_d| ≤ #(divisors d)²`（`SelbergLambda.abs_lambdaSquared_le_card_sq`），不能直接用 `|λ²_d| ≤ 1`
-  （后者是假的：`λ²_35 = 420/289`，见 `lab/lambda-witness.py`）；
-* `hnumeric`：`(N/p + 1)/sieveProd + z²(1+log z)⁴ ≤ segMain N p z + errTerm N ε p`
-  ——注意这里用 `N/p + 1`（`hcard` 的 `+1` 已经吸收进这一条，`B3Interface.segMain` 未改动）。
+**⚠ 这三条前提是互不相容的**（`lab/b3-numeric-premises.md` 第 66 步）：
+`hErrSum` 要求 `∑_d #(divisors d)²·err_d ≤ z²(1+log z)⁴`，而按 `err_d = δ/d` 左边 `= δ·M(z)`，
+于是 `δ ≤ z²(1+log z)⁴/M(z)`；`hnumeric` 又要求 `δ ≥ z²(1+log z)⁴ + 1/𝒮`。两者差一个
+`M(z) = ∏(1+4/q) ≈ (log z)⁴` 的因子，`z ≥ 2` 时无解。**保留仅作记录**，新规约见文件末
+`SieveErrBound` / `lo_of_sieveErr`。
 
+三条前提的形状（作为历史记录）：`hrem`（逐 `d` 的 `rem` 包络，分布输入 `main.tex:295` / `l31`）、
+`hErrSum`（`∑_{d|P} #(divisors d)²·err_d ≤ z²(1+log z)⁴`，因为 `lambdaSquared` 按「`lcm a b = d`
+的有序对」求和，`|λ²_d| ≤ #(divisors d)²`；`|λ²_d| ≤ 1` 是假的，`λ²_35 = 420/289`）、
+`hnumeric`（`(N/p + 1)/sieveProd + z²(1+log z)⁴ ≤ segMain + errTerm`）。
 结论正是 `B3PerPrime.lo_le` 对单个 `p` 的那一行。 -/
 theorem lo_le_of_premises {N p z : ℕ} {ε : ℝ}
     (hz : 1 ≤ z) (err : ℕ → ℝ)
@@ -159,5 +161,71 @@ theorem lo_le_of_premises {N p z : ℕ} {ε : ℝ}
       ≤ (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4 :=
     (weightedErrSum_le_card_sq N p z hz err herrn).trans hErrSum
   exact (siftedSum_le_plus_one_sieveProd N p z hz err hrem hsum).trans hnumeric
+
+/-! ## v2 规格：一条不等式（`SieveErrBound`）
+
+`lo_le_of_premises` 的右边 `segMain + errTerm` 按 Selberg 结构拆开是
+
+  `(N/p)/𝒮 + (1/𝒮 + ∑_{d | 𝒫(N,z)} |λ²_d|·|rem d|)`，
+
+所以**唯一**需要的数值前提就是后一个括号 ≤ `errTerm N ε p`：
+
+  `SieveErrBound N p z ε : 1/𝒮 + 真实误差和 ≤ errTerm`。
+
+不再有 `Coef`（`δ ≤ 1`）与 `Num`（`z²(1+log z)⁴ ≤ δ`）那一对人工上下限——那一对不可满足
+（`lab/b3-numeric-premises.md`）。`siftedSum_le` 直接给 `S_C ≤ #𝒜/normalizer + 误差和`，
+再用 `#𝒜 ≤ N/p + 1`、`sieveProd ≤ normalizer` 收口。 -/
+
+/-- 筛法余项的**真实加权和**：`∑_{d | 𝒫(N,z)} |λ²_d|·|rem d|`（`BoundingSieve.errSum` 的实例）。 -/
+noncomputable def sieveErrSum (N p z : ℕ) : ℝ :=
+  (linSieve N p z (squarefree_primorialCopN N z)).errSum
+    (BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z (squarefree_primorialCopN N z)) z))
+
+/-- **v2 前提**：`1/𝒮 + (真实误差和) ≤ errTerm N ε p`（`𝒮 = sieveProd N z`）。
+
+左边是真实误差和（不再是矩条件给出的上界），右边是论文的显式 `errTerm`。 -/
+def SieveErrBound (N p z : ℕ) (ε : ℝ) : Prop :=
+  1 / sieveProd N z + sieveErrSum N p z ≤ errTerm N ε p
+
+/-- `B3PerPrime.lo_le` 的单点输入：`z ≥ 1` 加一条 `SieveErrBound`。 -/
+structure LinkPremises (N p z : ℕ) (ε : ℝ) : Prop where
+  hz : 1 ≤ z
+  sieverr : SieveErrBound N p z ε
+
+/-- 真推：`z ≥ 1` + `SieveErrBound` ⇒ `LinkPremises`。 -/
+theorem LinkPremises_of_sieveErr {N p z : ℕ} {ε : ℝ} (hz : 1 ≤ z) (h : SieveErrBound N p z ε) :
+    LinkPremises N p z ε := ⟨hz, h⟩
+
+/-- **v2 主定理**：一条 `SieveErrBound` ⇒ `B3PerPrime.lo_le` 对单个 `p` 的形状。 -/
+theorem lo_of_sieveErr {N p z : ℕ} {ε : ℝ} (hz : 1 ≤ z) (h : SieveErrBound N p z ε) :
+    (S_C (AD (aSet N) p) N ((z : ℕ) : ℝ) : ℝ) ≤ segMain N p z + errTerm N ε p := by
+  have hS : 0 < sieveProd N z := sieveProd_pos N z
+  have hX : 0 ≤ (N : ℝ) / (p : ℝ) + 1 := by positivity
+  have htot : (linSieve N p z (squarefree_primorialCopN N z)).totalMass
+      = ((AD (aSet N) p).card : ℝ) := rfl
+  have hstep1 : (linSieve N p z (squarefree_primorialCopN N z)).totalMass
+        / normalizer (linSieve N p z (squarefree_primorialCopN N z)) z
+      ≤ ((N : ℝ) / (p : ℝ) + 1) / normalizer (linSieve N p z (squarefree_primorialCopN N z)) z := by
+    rw [htot, div_eq_mul_inv, div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_right (card_AD_aSet_cast_le N p)
+      (le_of_lt (inv_pos.mpr (normalizer_pos (linSieve N p z (squarefree_primorialCopN N z)) hz)))
+  have hstep2 : ((N : ℝ) / (p : ℝ) + 1) / normalizer (linSieve N p z (squarefree_primorialCopN N z)) z
+      ≤ ((N : ℝ) / (p : ℝ) + 1) / (sieveProd N z) :=
+    div_le_div_of_nonneg_left hX hS (sieveProd_le_normalizer N p z hz)
+  have hmain : (linSieve N p z (squarefree_primorialCopN N z)).siftedSum
+      ≤ ((N : ℝ) / (p : ℝ) + 1) / (sieveProd N z) + sieveErrSum N p z :=
+    (siftedSum_le (linSieve N p z (squarefree_primorialCopN N z)) hz).trans
+      (add_le_add (hstep1.trans hstep2) le_rfl)
+  have hs : ((N : ℝ) / (p : ℝ) + 1) / (sieveProd N z) = segMain N p z + 1 / (sieveProd N z) := by
+    simp only [segMain, div_eq_mul_inv]
+    ring
+  have hfin : ((N : ℝ) / (p : ℝ) + 1) / (sieveProd N z) + sieveErrSum N p z
+      ≤ segMain N p z + errTerm N ε p := by
+    have hh : 1 / sieveProd N z + sieveErrSum N p z ≤ errTerm N ε p := h
+    rw [hs]
+    linarith [hh]
+  simp only [S_C]
+  rw [← linSieve_siftedSum N p z (squarefree_primorialCopN N z)]
+  exact hmain.trans hfin
 
 end Li2026

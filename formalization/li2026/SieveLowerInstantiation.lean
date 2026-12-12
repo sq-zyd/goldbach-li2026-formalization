@@ -1,6 +1,8 @@
 import Conjectures.Goldbach.Li2026.S1UpperChain
 import Conjectures.Goldbach.Li2026.SieveLowerBridge
 import Conjectures.Goldbach.ChenProgressionsNThirtieth.Bjs.Sieve.BuchstabFunctions.DelayEquation
+import Conjectures.Goldbach.ChenProgressionsNThirtieth.Bjs.Sieve.BuchstabFunctions.BJSWeight
+import Conjectures.Goldbach.ChenProgressionsNThirtieth.Bjs.Sieve.LinearSieveBJS.TailConstants
 
 /-!
 # Li 2026: Phase 1 structure of the BJS instantiation for `S₁` (no numbers yet)
@@ -28,11 +30,17 @@ numeric gaps are recorded below as hypotheses of type `Prop` (real inequalities 
 integer fractions), exactly the shape the probe predicted:
 
 * `BjsBracketGap` — the Buchstab bracket at level `1149/100` must beat the relative
-  normalisation `12902021 / 12902339` (this is a Buchstab-function lower bound,
-  `f(1149/100) = 1 - 1.4e-12` numerically, so it has a huge margin);
+  normalisation `12902021 / 12902339` (numerically `f(1149/100) = 1 - 1.6e-9` by the
+  repo's own recursion, so the margin is `1-f` versus the `2.46e-5` gap).  The BJS
+  explicit error `ε · C2_bjs(ε) · e² · h_bjs(1149/100)` is `2.57e-3` at the maximal
+  `ε = 1/74`, which **destroys** the margin; the bracket passes only for
+  `ε ≈ 7.2e-4` or smaller.  `BjsBracketGap` below therefore fixes `ε = 1/2000`
+  (numerical margin `+8.23e-6`, see `times/goldbach/lab/bjs-bracket-check-v3.py`);
 * `BjsProductGap` — `12.902339 * theta N` must be dominated by the naive main term
   `#𝒜 * prod (1 - 1/(q - 1))`; its deficit to the paper constant is `2.46e-5` relative,
-  so it needs the explicit Mertens product to precision `2.46e-5` (eventual in `N`).
+  so it needs the explicit Mertens product to precision `2.46e-5` (eventual in `N`) and,
+  on the `#𝒜` side, an explicit lower bound for `π(N)` of the same relative precision.
+  The repo only has `Chebyshev.pi_ge_of_four_le` (constant `log 2`, i.e. `30.7 %` short).
 
 This file: no unfinished proofs, no axioms, no `sorry`, no `set_option`.
 -/
@@ -145,19 +153,37 @@ theorem S1LowerBoundEv_of_bjs
 These are the only remaining inputs; both are real inequalities with integer fractions.
 They are *not* asserted anywhere in this file. -/
 
-/-- BJS bracket at level `1149/100`, compared with the paper's relative normalisation
-`12902021 / 12902339 = 1 - 2.46e-5`.  `err` is the explicit BJS error
-`eps * C2_bjs constDecaySeq eps * exp 2 * h_bjs (1149/100)` (kept as a parameter because
-`TailConstants`/`BJSWeight` are built in Phase 2).  `f(1149/100) = 1 - 1.4e-12`
-numerically, so the gap has a huge margin. -/
-def BjsBracketGap (cB err : ℝ) : Prop :=
+/-- BJS bracket at level `1149/100`, **with the concrete Phase 2 numbers**:
+`cB = cBuchstab = 2 * exp γ`, `ε = 1/2000`, `c_seq = constDecaySeq`.
+
+Numerically (Python, `times/goldbach/lab/bjs-bracket-check-v3.py`, Buchstab recursion of
+`DelayEquation.lean:42`) the left-hand side minus the threshold is `+8.23e-6`.  At the
+maximal `ε = 1/74` of `Theorem6` the same bracket is `0.9974318`, i.e. **false**: the
+explicit error `ε · C2_bjs(ε) · e² · h_bjs(11.49)` equals `2.57e-3`.  The pass/fail
+boundary is `ε ≈ 7.2e-4` (equivalently `ε · C2_bjs(ε) ≤ 1.246`), so any working
+instantiation must use a small `ε`; `ε = 1/2000` is taken here.  Small `ε` costs only in
+the `u₀` of `chen_allLevelsMertensCond` (it grows like `exp(4 (mertensC+1) / log(1+ε))`),
+which is a threshold issue, not a constant issue. -/
+def BjsBracketGap : Prop :=
   (12902021 / 12902339 : ℝ) ≤
-    BuchstabSwitching.buchstabf cB (1149 / 100) - err
+    BuchstabSwitching.buchstabf BuchstabSwitching.cBuchstab (1149 / 100) -
+      ((1 / 2000 : ℝ) * BuchstabSwitching.C2_bjs BuchstabSwitching.constDecaySeq (1 / 2000) *
+        Real.exp 2 * BuchstabSwitching.h_bjs (1149 / 100))
 
 /-- Main-term gap: the naive main term `#𝒜 * prod (1 - 1/(q-1))` dominates
 `12.902339 * theta N`, which is `2.46e-5` above the paper constant `12.902021 * theta N`.
+
+Concrete deficit with the repo's only unconditional π lower bound
+(`Chebyshev.pi_ge_of_four_le`: `π N ≥ (log 2) * N / log N`) and the Mertens product at
+level `log z = log N / 11.49`: the product side supplies
+`log 2 * 8.518 * N / log²N = 5.904 * N / log²N`, while `12.902021 * theta N` equals
+`8.5183 * chenC N * N / log²N`, so the bound is short by the factor `0.6931` (30.7 %).
+The budget is `2.46e-5`, four orders of magnitude smaller.  An explicit π lower bound of
+relative accuracy `2.46e-5` is not available in the repo: `Chebyshev.pi_ge_of_four_le`
+is `log 2`-strength, and `RosserSchoenfeld1962ExplicitPiBounds.lean` is RH-conditional.
 Needs the explicit Mertens product to that relative precision, hence eventual in `N`
-(the `u₀` of `chen_allLevelsMertensCond` is of size `exp(~4100)`). -/
+(the `u₀` of `chen_allLevelsMertensCond` is of size `exp(~4100)` for `ε = 1/74`, larger
+for the small `ε` of `BjsBracketGap`). -/
 def BjsProductGap : Prop :=
   ∀ᶠ N : ℕ in atTop,
     (12902339 / 1000000 : ℝ) * theta N ≤

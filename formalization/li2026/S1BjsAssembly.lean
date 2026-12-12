@@ -147,6 +147,32 @@ theorem bjsPremises_const_le (θ ε η : ℝ)
   rw [heq]
   nlinarith [mul_nonneg hb hη, mul_nonneg hd hL]
 
+/-- **与 BJS 原始结论的接口**：把 `lower_explicit` 的原始左端
+（`(bf − d)·(sieveMass·eulerProd) − riRemMinus ≤ sieveCount`）翻译成
+`S1BjsPremises.hSieveLower` 的形状。只用到两次已证改写
+（`s1MainTerm_eq_sieveMass_mul_eulerProd`、`s1of_eq_sieveCount_s1Level`）。
+也就是说：`S1BjsPremises` 的第一个字段**不是**新的数学事实，
+它恰是 `BjsBridge.lower_explicit` 在这一具体实例上的结论。 -/
+theorem sieveLower_of_bjsRaw (θ ε : ℝ)
+    (h : ∀ᶠ (N : ℕ) in Filter.atTop,
+      (bjsBuchstabFactor θ - bjsDeficit θ ε) *
+          (BuchstabSwitching.sieveMass (aSet N) (fun _ => 1) *
+            BuchstabSwitching.eulerProd ChenCore.chenG
+              (ChenCore.siftPrimes N 1 (s1Level N))) -
+        BuchstabSwitching.riRemMinus (aSet N) (fun _ => 1)
+          (BuchstabSwitching.gProd ChenCore.chenG) ∅
+          (ChenCore.siftPrimes N 1 (s1Level N)) ((N : ℝ) ^ θ) ≤
+        BuchstabSwitching.sieveCount (aSet N) (fun _ => 1)
+          (ChenCore.siftPrimes N 1 (s1Level N))) :
+    ∀ᶠ (N : ℕ) in Filter.atTop,
+      (bjsBuchstabFactor θ - bjsDeficit θ ε) * s1MainTerm N - sieveRemainder θ N ≤
+        (S1of N : ℝ) := by
+  filter_upwards [h] with N hN
+  rw [s1MainTerm_eq_sieveMass_mul_eulerProd]
+  unfold sieveRemainder
+  rw [s1of_eq_sieveCount_s1Level]
+  exact hN
+
 end
 
 end Li2026

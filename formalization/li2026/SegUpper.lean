@@ -95,49 +95,26 @@ theorem S_C_rpow_eq_zLoN (A : Finset ℕ) (N : ℕ) (k : ℝ) :
   unfold zLoN
   rfl
 
-/-! ## 前提：`B3Segments` 里除 `lo`/`hi` 的形状之外，`lo`/`hi` 各自需要的数值包络 -/
+/-! ## 前提：`lo`/`hi` 各一条 `SieveErrBound`，外加 `mid` 与 `numeric`
 
-/-- `lo` / `hi` 两条上界所需要的**数值与余项包络**（每条对应
-`MomentBound.lo_le_of_moment_sixteen` 的三个数值前提），外加 `mid`（下界）与
-`numeric`（求和↔积分）两块尚未证的内容。
+**v1 规格已废弃**（第 66 步）：旧版把 `lo`/`hi` 的数值部分写成 `Coef`（`δ ≤ 1`）与 `Num`
+（`z²(1+log z)⁴ ≤ δ`）一对人工上下限，**那一对互不相容**（`z ≥ 2` 即无解，见
+`lab/b3-numeric-premises.md`），所以 `SegSide` 的旧版不可满足。v2 改为每条各**一条**
+`LinkPremises.SieveErrBound`：`1/𝒮 + 真实误差和 ≤ errTerm`。 -/
 
-字段与 `B3Segments` 的对应：
-`loCoef/loRem/loNum` ⇒ `.lo`（`lo_of_side`）；
-`hiCoef/hiRem/hiNum` ⇒ `.hi`（`hi_of_side`）；
-`mid` ⇒ `.mid`；`numeric` ⇒ `.numeric`（原样搬运）。
+/-- `lo` / `hi` 各一条 `SieveErrBound`，外加 `mid`（下界）与 `numeric`（求和↔积分）。
+
+字段与 `B3Segments` 的对应：`loErr ⇒ .lo`（`lo_of_side`）；`hiErr ⇒ .hi`（内联在
+`B3Segments_of_side` 里）；`mid ⇒ .mid`；`numeric ⇒ .numeric`（原样搬运）。
 `SegSide ⇒ B3Segments` 由 `B3Segments_of_side` **真证**。 -/
 structure SegSide (N : ℕ) (k ε : ℝ) (D : IwaniecSieveData) : Prop where
-  /-- `lo` 的系数条件：`ε·N/(p log²N) ≤ 1`。 -/
-  loCoef : ∀ p ∈ PsetWinC N,
-    ε * (N : ℝ) / ((p : ℝ) * (Real.log (N : ℝ)) ^ 2) ≤ 1
-  /-- `lo` 的余项包络（`ErrSum.errOf`，旧尺度 `εN/(p d log²N)`）。 -/
-  loRem : ∀ p ∈ PsetWinC N, ∀ d ∈ (primorialCopN N (zLoN N k)).divisors,
-    |(linSieve N p (zLoN N k) (squarefree_primorialCopN N (zLoN N k))).rem d|
-      ≤ errOf N p (zLoN N k) ε d
-  /-- `lo` 的数值前提（`LinkPremises.lo_le_of_premises` 的 `hnumeric` 形状）。 -/
-  loNum : ∀ p ∈ PsetWinC N,
-    ((N : ℝ) / (p : ℝ) + 1) / sieveProd N (zLoN N k)
-        + ((zLoN N k : ℕ) : ℝ) ^ 2 * (1 + Real.log ((zLoN N k : ℕ) : ℝ)) ^ 4
-      ≤ segMain N p (zLoN N k) + errTerm N ε p
-  /-- `hi` 的系数条件（三元组版本）。 -/
-  hiCoef : ∀ p1 ∈ PsetWinC N,
+  /-- `lo` 的前提：`1/S + sum_d |lam^2_d|*|rem d| <= eps*N/(p log^2 N)`（`SieveErrBound`，**一条**）。 -/
+  loErr : ∀ p ∈ PsetWinC N, SieveErrBound N p (zLoN N k) ε
+  /-- `hi` 的前提（三元组版本：筛级 `p₃`、主项 `p₁p₂p₃`）。 -/
+  hiErr : ∀ p1 ∈ PsetWinC N,
     ∀ p2 ∈ Qwin N k,
       ∀ p3 ∈ Rwin N k p2,
-        ε * (N : ℝ) / (((p1 * p2 * p3 : ℕ) : ℝ) * (Real.log (N : ℝ)) ^ 2) ≤ 1
-  /-- `hi` 的余项包络（每个三元组各自的筛级 `p₃`）。 -/
-  hiRem : ∀ p1 ∈ PsetWinC N,
-    ∀ p2 ∈ Qwin N k,
-      ∀ p3 ∈ Rwin N k p2,
-        ∀ d ∈ (primorialCopN N p3).divisors,
-          |(linSieve N (p1 * p2 * p3) p3 (squarefree_primorialCopN N p3)).rem d|
-            ≤ errOf N (p1 * p2 * p3) p3 ε d
-  /-- `hi` 的数值前提。 -/
-  hiNum : ∀ p1 ∈ PsetWinC N,
-    ∀ p2 ∈ Qwin N k,
-      ∀ p3 ∈ Rwin N k p2,
-        ((N : ℝ) / ((p1 * p2 * p3 : ℕ) : ℝ) + 1) / sieveProd N p3
-            + (p3 : ℝ) ^ 2 * (1 + Real.log (p3 : ℝ)) ^ 4
-          ≤ segMain N (p1 * p2 * p3) p3 + errTerm N ε (p1 * p2 * p3)
+        SieveErrBound N (p1 * p2 * p3) p3 ε
   /-- `MID` 段：主项是**下界**（需要下界筛，仓库里没有；见文件头）。 -/
   mid : ∀ p1 ∈ PsetWinC N,
     ∀ p2 ∈ Qwin N k,
@@ -152,16 +129,15 @@ structure SegSide (N : ℕ) (k ε : ℝ) (D : IwaniecSieveData) : Prop where
 /-- **`B3Segments.lo`**：`S(𝒜_p; 𝒫(N), N^{1/k}) ≤ segMain N p (zLoN N k) + ε·N/(p log²N)`。
 
 证明：`S_C_rpow_eq_zLoN` 把论文层 `N^{1/k}` 换成 `↑(zLoN N k)`，再直接调用
-`MomentBound.lo_le_of_moment_sixteen`（其矩条件已无条件证掉）。 -/
+`LinkPremises.lo_of_sieveErr`（**一条** `SieveErrBound`，v1 的三条数值前提已废弃）。 -/
 theorem lo_of_side {N : ℕ} {k ε : ℝ} {D : IwaniecSieveData} (h : SegSide N k ε D)
-    (hz3 : 3 ≤ zLoN N k) (hN : 2 ≤ N) (hε : 0 ≤ ε) :
+    (hz3 : 3 ≤ zLoN N k) (_hN : 2 ≤ N) (_hε : 0 ≤ ε) :
     ∀ p ∈ PsetWinC N,
       (S_C (AD (aSet N) p) N ((N : ℝ) ^ ((1 : ℝ) / k)) : ℝ)
         ≤ segMain N p (zLoN N k) + errTerm N ε p := by
   intro p hp
   rw [S_C_rpow_eq_zLoN (AD (aSet N) p) N k]
-  exact lo_le_of_moment_sixteen hz3 hN (Finset.mem_filter.mp hp).2.1.pos hε
-    (h.loCoef p hp) (h.loRem p hp) (h.loNum p hp)
+  exact lo_of_sieveErr (by omega) (h.loErr p hp)
 
 /-! ## `AD` 两层坍缩（`hi` 的关键桥）
 
@@ -190,8 +166,8 @@ theorem AD_AD_eq_of_coprime {A : Finset ℕ} {p q : ℕ} (h : Nat.Coprime p q) :
 
 /-! ## 组装 -/
 
-/-- **`SegSide ⇒ B3Segments`**（这是真证明，不是换名）：`lo`/`hi` 由同一条 Selberg 上界
-引理给出，`mid`/`numeric` 原样搬运。 -/
+/-- **`SegSide ⇒ B3Segments`**（这是真证明，不是换名）：`lo`/`hi` 各由一条
+`LinkPremises.lo_of_sieveErr` 给出（v1 的 `Coef`/`Num` 前提已废弃），`mid`/`numeric` 原样搬运。 -/
 theorem B3Segments_of_side {N : ℕ} {k ε : ℝ} {D : IwaniecSieveData} (h : SegSide N k ε D)
     (hz3 : 3 ≤ zLoN N k) (hN : 2 ≤ N) (hε : 0 ≤ ε) : B3Segments N k ε D where
   lo := lo_of_side h hz3 hN hε
@@ -220,15 +196,8 @@ theorem B3Segments_of_side {N : ℕ} {k ε : ℝ} {D : IwaniecSieveData} (h : Se
       have h2 := hp3p.two_le
       have hne : p3 ≠ 2 := (Finset.mem_filter.mp hp3).2.2.1
       omega
-    have hq : 0 < p1 * p2 * p3 := by
-      have h1 : 0 < p1 := hp1p.pos
-      have h2 : 0 < p2 := hp2p.pos
-      have h3 : 0 < p3 := hp3p.pos
-      positivity
     rw [AD_AD_eq_of_coprime hc12, AD_AD_eq_of_coprime hc123]
-    exact lo_le_of_moment_sixteen hz3' hN hq hε
-      (h.hiCoef p1 hp1 p2 hp2 p3 hp3) (h.hiRem p1 hp1 p2 hp2 p3 hp3)
-      (h.hiNum p1 hp1 p2 hp2 p3 hp3)
+    exact lo_of_sieveErr (by omega) (h.hiErr p1 hp1 p2 hp2 p3 hp3)
   numeric := h.numeric
 
 /-- 滤子版本：`SegSide` 对充分大的 `N` 成立 ⇒ `B3Segments` 对充分大的 `N` 成立

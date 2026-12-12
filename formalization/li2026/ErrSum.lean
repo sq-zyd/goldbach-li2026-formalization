@@ -103,7 +103,11 @@ theorem hErrSum_of_moment {N p z : ℕ} {ε : ℝ} (hN : 2 ≤ N) (hp : 0 < p) (
   exact (mul_le_of_le_one_left hm0 hcoef).trans hmom.bound
 
 /-- **最终的 `B3PerPrime.lo_le` 形式**：前提降为 `hrem` / `hcoef` / `MomentBound` / `hnumeric`
-（原来的「任意 `err` + 一个和式不等式」被换成了与 `ε, p, N` 无关的矩条件）。 -/
+（原来的「任意 `err` + 一个和式不等式」被换成了与 `ε, p, N` 无关的矩条件）。
+
+**（已废弃，v1 规格）** 这条与 `LinkPremises.lo_le_of_premises` 同属 v1：`hErrSum` 与 `hnumeric`
+在 `z ≥ 2` 时互不相容（`lab/b3-numeric-premises.md` §5），且按 `ν q = 1/q` 其误差和本身就是
+`Θ(#A)`（同文件 §9）。保留仅作记录；v2 走 `LinkPremises.lo_of_sieveErr`。 -/
 theorem lo_le_of_errOf {N p z : ℕ} {ε : ℝ}
     (hz : 1 ≤ z)
     (hN : 2 ≤ N) (hp : 0 < p) (hε : 0 ≤ ε)
