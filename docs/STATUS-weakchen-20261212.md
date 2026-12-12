@@ -177,3 +177,30 @@ lake env lean Conjectures\Goldbach\Li2026\S3NumericBridge.lean      # S₃ 数�
 ---
 
 *本文件由 `deepseek-harness` / `deepseek-flash` 起草，所有秒数/行数/公理审计均为本机实测；未证的都标明未证，没有夸大。*
+
+---
+
+## 更新 2026-12-12 10:30：`S11` 的 switching 已达无条件
+
+此前 `Li2026/Switching.lean` 是**条件版**（带 `SwitchingUnique` 假设）。现在它**无条件**了：
+
+```lean
+theorem Li2026.switchingUnique_holds (N : ℕ) : SwitchingUnique N
+```
+
+三步：`switch_p2_unique`（`p₁` 相同时 `p₂` 唯一，交换论证）→ `p11_p1_ne_two`（`p₁ = 2` 会逼出 `N ≥ 19`，
+而窗口给 `N^{183/766} ≤ 2`，两边取 766 次幂得 `19^{183} ≤ 2^{766}`，与大整数算术矛盾）
+→ `no_p1_lt` / `p1_eq_of_pairs`（`p₁' | a` 的两支都用 `q = p₁` 撞第二对筛集）。
+
+验证：`lake env lean` exit 0 / 14.1 s，0 warning；olean 927,440 B；582 行；六条定理的公理均为
+`[propext, Classical.choice, Quot.sound]`，无 `sorryAx`。
+
+**两条口径教训（已写进编码对照表 §8）**：论文散文条件「`m` 的素因子 `> p₂` 或 `= p₁`」**严格强于**我们的筛集条件——
+我们的筛集不筛 `2`、也不筛整除 `N` 的素数，所以按散文统计时当前编码是真超集。反例：`N=401, a=70=5·7·2`、`N=318, a=315=5·7·9`。
+用「最小素因子反解」在这套编码下是假命题，必须走上面的交换论证。
+
+**另有两条与提交预算有关的实测**：
+1. `CONTRIBUTING.md` 中英文自相矛盾：`:53` 中文写「≤32 个模块」，`:55` 英文写「limited to 16 modules」。按 16 口径，`LinearSieveDensity`（闭包 32）直接出局。
+2. 全仓没有任何模块陈述分布水平 `19101/32000`；`19101.*32000` 只出现在两个 `.lean` 的**注释**里（`Li2026/External.lean:45`、`WeakChenUnrestrictedComplementMass/Outer.lean:45`）。唯一沾边的 `BombieriVinogradov1965PrimesApLevelHalf` 是 **GRH 条件**且模只到 `√N/log^B N`。
+
+因此剩余三块的可行性排序（按零件覆盖率 / 闭包余量）：**B3（45–50% / ≤1）> S₂（32% / 32）> S₁（30% / 32）**。下一步攻 B3。
