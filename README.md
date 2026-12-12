@@ -1,5 +1,27 @@
 # Li 2026 ⇒ platform frozen proposition：Lean 4 部分形式化
 
+## 2026-12-12 更新
+
+**1. 口径更正：`P(z)` 是与 `N` 互素的奇素数之积。** 论文 `S(𝒜;𝒫(N),z)`（`main.tex:288`）里的 `𝒫(N)` 是**筛集**，`P(z) = ∏_{p<z, (p,N)=1} p`（`:282` 的 `𝒫(q)` 同义）。我们原先按「全体奇素数」筛，二者在 `q | N` 时不同：反例 `N = 360000`、`q = 3`（`3 | N`）、窗口 `[N^{1/500}, N^{100/1149}) = [2,4)`、`a = N − 3 = 359997 = 3·11·10909`，`zLo = N^{1/500} ≈ 1.026` 时 `P(zLo) = 1`、`11` 与 `N` 互素 ⇒ 旧口径会把 `a` 算进 `S(𝒜₃; zLo)`，论文口径不会。据此新开一层：`SieveCop.lean`（`primorialCop`/`siftedCop`/`S_C`）、`S1S2ExpansionCop.lean`、`S3ExpansionCop.lean`、`S3NumericBridge.lean`；旧层保留（仍编译通过）。
+
+**2. 论文 (13)(14)(15) 三条展开式已证成精确等式**（不是不等式，`k ≥ 11.49` 为参数）：
+- (13)(14)：`S1of_eq_expansion`、`S2of_eq_expansion`（全素数口径）；`S1ofC_eq_expansion`、`S2ofC_eq_expansion`（`𝒫(N)` 口径）。
+- (15)：`S3of_eq_expansion`、`S3sumC_eq_expansion`，形如 `S₃ = LO(k) − MID(k) + HI(k)`。
+- 全部定理 `#print axioms` = `[propext, Classical.choice, Quot.sound]`，无 `sorry`。
+
+**3. `S₃` 的数值体检（Python）**：把 (16)（`main.tex:399-405`）的 `min(A(t), inf_{11.49≤k≤500} B_k(t))` 积分算了一遍（`F,f` 按 `:344-350` 递推，`H,h` 用 `:411-477` 的 28/30 段表）：
+
+| `ϑ₁` 代理 | `k ∈ [11.49, 13]` | `k ∈ [11.49, 500]` |
+|---|---|---|
+| `ϑ₁ ≡ 1/2` | **10.4650** | **−123.38** |
+
+目标值 10.436523。三点结论：(i) `ϑ₁ ≡ 1/2` + `k ≲ 13` 与论文差 **0.27%**；(ii) 照字面把 `k` 取到 500 会**发散**（`−k∫f(k(ϑ₁−t₁−t₂))/(t₁t₂)`，`f(u) ~ log u / u` ⇒ `O(−k log²k)`），论文 (16) 的 `min_{k≤500}` 在字面读法下不成立，`k` 必须作**参数**（我们的形式化就是 `k : ℝ` 变量 + 假设 `11.49 ≤ k`）；(iii) 10.436523 只对带 min 的表达式 `S3bound` 成立，对 `S3of`/`S3sumC` 单独不成立（后者只有调和界 `S3of_le_harmonic : S₃ ≤ N(log N + 2) + 1`）。
+
+**4. 仍然缺什么**：`S₁ ≥ 12.902021`、`S₂ ≥ 6.533916`、`S₃ ≤ 10.436523` 三条筛法输入**未证明**——即 `paperThmHonest`、`Thm11Inputs` 的 15 个数、`S3Certificate` 的 B3/B4，对应论文 `l21`/`l22` 的分布水平 + Iwaniec 线性筛 + Chen 双筛（`l21` 的显式 `ϑ₁(t₁,t₂,t₃)` 本文未刊出）。主结论仍是**条件式** `paperThm(Honest) → Frozen`，不是论文本身。
+
+22 个文件的原样快照（3564 行，全部 sorry-free、无新公理）在 [`formalization/li2026/`](formalization/li2026/)；总状态见 [`docs/STATUS-weakchen-20261212.md`](docs/STATUS-weakchen-20261212.md)，编码对齐见 [`docs/weakchen-encoding-map.md`](docs/weakchen-encoding-map.md)，数值体检见 [`docs/s3-numeric-check.md`](docs/s3-numeric-check.md)。
+
+
 本仓库是 **AI 生成的 Lean 4 代码**，用于把一篇已发表论文的定理形式化，并证明它可推出某个冻结命题。
 请先读下面三条声明，再看代码。
 
