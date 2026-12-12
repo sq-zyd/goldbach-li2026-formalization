@@ -34,7 +34,7 @@ lake env lean Conjectures\Goldbach\Li2026\S3NumericBridge.lean      # 示例
 
 ## 性质
 
-- **22 个文件 / 3564 行 / 173,200 字节**，与工作区逐字节相同（`sha256` 一致）。
+- **22 个文件 / 3564 行 / 173,200 字节**（工作区计数）。仓库内合计 173,199 字节：`Sieve.lean` 里唯一的一处 CRLF 被 Git 的 `core.autocrlf` 归一化为 LF，其余 21 个文件与工作区逐字节相同；这一处换行差异不影响编译。
 - **全部 `sorry`-free**：源码里 `sorry` 一词只出现在注释/docstring 的「no `sorry`, no axioms」说明句中，没有一处 `sorry` tactic。
 - **无新公理**：`#print axioms` 覆盖到的全部定理只依赖 `[propext, Classical.choice, Quot.sound]`（没有 `sorryAx`、没有自定义 `axiom`）。
 - 数值一律写成整数分数（如 `12902021/1000000`），由 `norm_num`/`linarith` 收口；不用 `native_decide`、不用 `interval_cases` 猜点。
