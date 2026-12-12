@@ -23,7 +23,7 @@ C(N)=\prod_{\ell>2}\Bigl(1-\frac{1}{(\ell-1)^2}\Bigr)\prod_{\ell\mid N,\ \ell>2}
 
 $$D_{1,2}(N)\ \ge\ (1.9728-o(1))\cdot\vartheta(N)$$
 
-其中 $D_{1,2}(N)=\#\{p\le N:\ p\ \text{素数},\ N-p=P_2\}$，$P_2$ 表示「至多两个素因子（计重数）」。
+其中 $D_{1,2}(N)=\bigl|\{\,p\le N:\ p\ \text{素数},\ N-p=P_2\,\}\bigr|$，$P_2$ 表示「至多两个素因子（计重数）」。
 本仓库把它写成 `paperThmHonest`（关于 `D12`，**不是**关于 `W`）。
 
 **第 2 步：桥**（`D12Bridge.lean`，`D12_le_W_succ`，机器验证）
