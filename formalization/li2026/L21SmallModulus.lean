@@ -87,6 +87,21 @@ Def 1.3（well-factorable of level `Q`）要求对任意 `Q = Q₁Q₂` 存在 1
 达到 `19101/32000`）。今后所有对外陈述只允许用这个形态，不用
 `ApDistributionOfL21.L21Input`（那是全模数加强版，仅内部脚手架）。
 
+## 两个符号的含义（2026-12-13，外部专家 yjzxkxdn 指出后补）
+
+`lamUp`/`lamDown` 对应的是论文的上下**筛权** `λ̃⁺, λ̃⁻`（`main.tex:187-190`），
+标准归一化下**两条在 `q = 1` 都取 1**；它们**不是** `λ` 与 `−λ` 的关系，
+所以「用 `lamDown` 承担绝对值」是错的。取绝对值的正确做法：对任意一条实权
+`λ`，若 `(g₁,g₂,g₃)` 是某个分割的见证，则 `(−g₁,g₂,g₃)` 是 `−λ` 的见证
+（支撑、振幅不变），再由 `S_N(−λ) = −S_N(λ)` 得 `|S_N(λ)|` 的界，最后分别
+实例化到 `λ̃⁺` 与 `λ̃⁻`。消费端因此仍只收**两条具体权**。
+
+## 水平余量
+
+`θ = 7/32` 时 Lichtman (1.7) 的水平余量为 `153/256 − 19101/32000 = 3/4000`；
+卷积见证必须覆盖**真正进入和式的权**，包括 `q ∣ P(N^{1/500})` 这一限制，
+不能只在「素因子都小于 `N^{1/500}`」的自由子集上给见证。
+
 This file: no placeholder proofs, no new axioms; the only inputs are the named
 `L21SmallInput` and the weight-family `L21SignedInput`, plus the honest
 `L21SignedInputFamily` interface used at the conclusion end.
