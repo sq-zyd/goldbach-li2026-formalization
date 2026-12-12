@@ -53,22 +53,32 @@ noncomputable def L21SmallInput : Prop := by
 /-- `19101/32000` 的数值位置（论文 `main.tex:166`）。 -/
 theorem theta_l21_value_small : ((19101 : ℝ) / 32000) = 0.59690625 := by norm_num
 
-/-- 论文 (11)(12) 的**带符号** l21 形态：λ̃± 的具体组合被吸收进任意满足 |w q| ≤ τ(q)
-的权序列，绝对值在外面。
+/-- 权序列的取值上界：论文的 `λ̃±` 满足 `|λ̃±(q)| ≤ C₀·τ(q)`（Iwaniec 线性筛的权有界）。 -/
+def L21WeightBound (lam : ℕ → ℝ) (C₀ : ℝ) : Prop :=
+  ∀ q : ℕ, |lam q| ≤ C₀ * (q.divisors.card : ℝ)
 
-对照论文 main.tex:187-190：Δ_N(q) = π(N; q, N) − π(N)/φ(q)，本文件用 li2(N) 代替 π(N)
-（同一主项的积分形式，见 ChenProgressionsNThirtieth/Core.lean:47）；求和限制在
-q | P(N^{1/500})、q ≤ N^{19101/32000}。论文在 §2 用 well-factorable 权重的双线性估计、
-在 §4（main.tex:371-381）把它接到 Buchstab 四段展开上，**全程只要求带符号和**
-|∑ λ̃±(q) Δ_N(q)| ≪ N/(log N)^A，而不是 BJS iRemMinus 那种逐项绝对值和。这个带符号
-形态严格弱于逐项绝对值，正是论文真正使用的输入。 -/
-noncomputable def L21SignedInput : Prop := by
+/-- 论文 (11)(12) 的**带符号** l21 形态，**按权重序列参数化**。
+
+对照论文 `main.tex:187-190`：`Δ_N(q) = π(N; q, N) − π(N)/φ(q)`（本文件用 `li2(N)` 代替 `π(N)`，
+同一主项的积分形式，见 `ChenProgressionsNThirtieth/Core.lean:47`），求和限制在
+`q | P(N^{1/500})`、`q ≤ N^{19101/32000}`，且 **`(q, N) = 1`**（论文原文写得明白）。
+
+## 为什么必须参数化（2026-12-13 修正，外部审阅指出）
+
+上一版写成 `∀ w, (∀ q, |w q| ≤ τ(q)) → |∑ w q · Δ_N(q)| ≤ …`。这是**假的弱化**：
+取 `w q = τ(q)·sgn Δ_N(q)` 就等价于**逐项绝对值**估计，比论文的带符号和强得多；
+而且 `N` 偶时 `q = 2` 落在光滑模数里，取权支撑在 `q = 2` 上会得到
+`|1 − li₂(N)| ≥ (N−2)/log N − 1`，与 `A = 2` 的余项界直接矛盾。
+现在改为：权重作为**参数** `lam` 出现，另配 `L21WeightBound lam C₀`，
+求和再加 `Nat.Coprime q N`，与论文逐字对应。 -/
+noncomputable def L21SignedInput (lam : ℕ → ℝ) : Prop := by
   classical
   exact ∀ A : ℝ, 0 < A → ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in Filter.atTop,
-    ∀ w : ℕ → ℝ, (∀ q : ℕ, |w q| ≤ (q.divisors.card : ℝ)) →
-      |∑ q ∈ (Finset.Icc 1 ⌊(N : ℝ) ^ ((19101 : ℝ) / 32000)⌋₊).filter (fun q => smoothModulus N q),
-        w q * ((ChenCore.primeAPCount (N : ℝ) q (Nat.mod N q) : ℝ)
-          - ChenCore.li2 (N : ℝ) / ((q.totient : ℕ) : ℝ))|
-        ≤ C * (N : ℝ) * (Real.log (N : ℝ)) ^ (-A)
+    |∑ q ∈ (Finset.Icc 1 ⌊(N : ℝ) ^ ((19101 : ℝ) / 32000)⌋₊).filter
+        (fun q => smoothModulus N q ∧ Nat.Coprime q N),
+      lam q * ((ChenCore.primeAPCount (N : ℝ) q (Nat.mod N q) : ℝ)
+        - ChenCore.li2 (N : ℝ) / ((q.totient : ℕ) : ℝ))|
+      ≤ C * (N : ℝ) * (Real.log (N : ℝ)) ^ (-A)
+
 
 end Li2026
