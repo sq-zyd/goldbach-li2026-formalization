@@ -1,6 +1,7 @@
 import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Linarith
 import Conjectures.Goldbach.Li2026.SieveReal
+import Conjectures.Goldbach.Li2026.SieveCop
 
 /-!
 # The numerical--evaluation interface of §4
@@ -37,6 +38,15 @@ parameterised by `c` rather than by `N`.
 Nothing mathematical is proved here.  The sieve estimates are *hypotheses* of
 `NumericEvaluations`; the only theorem is pure linear arithmetic on them.  This
 file records facts; the proof that these facts hold is elsewhere.
+
+## Convention: the sieve set is `𝒫(N)`
+
+`main.tex:286` sets `𝒫(N) = {p ∈ 𝒫 : (p, N) = 1}` and the sieve `S(𝒜; 𝒫(N), z)` runs
+over those primes only.  `S1of` and `S2of` below are therefore the `S_C` counts of
+`SieveCop` (sieve primes odd, `< z`, coprime to `N`).  The earlier reading, with *all*
+odd primes below `z`, is kept under the names `S1of_allOdd` and `S2of_allOdd`; it counts
+fewer elements (`S1of_allOdd ≤ S1of`, proved in `S1UpperChain`), because the all-odd
+layer also removes the elements divisible by a prime `q | N`.
 
 ## Equation numbers
 
@@ -138,58 +148,75 @@ theorem numeric_evaluations_to_bounds
 `S₁` and `S₂` are the only two of the fifteen sums of §4 which the paper defines as a
 single sieve count; they are the paper's sieve `S(𝒜; 𝒫(N), z)` (`main.tex:288`, `294`)
 at `z = N^{1/11.49}` and `z = N^{1/6.18}`, applied to `𝒜 = {N − p : p ≤ N}`
-(`main.tex:282`), with the condition `(a, P(z)) = 1` only (no `(a,N) = 1`:
-`main.tex:288`).  `Li2026.S_R` is exactly that count (`S_R_eq_sum_indicator`), so the
-definitions below record what the parameters `S1`, `S2` of `NumericEvaluations` stand
-for.  They add names only: no statement of this file is weakened, and the fifteen
-numeric constants are untouched.
+(`main.tex:282`).  The sieve set is `𝒫(N)` (`main.tex:286`), not all odd primes: see
+the module docstring.  The definitions below record what the parameters `S1`, `S2` of
+`NumericEvaluations` stand for; they add names only, no statement of this file is
+weakened, and the fifteen numeric constants are untouched.
 
 The remaining sums `S₃ … S₁₅` are assembled inside the Buchstab/switching
 decompositions of `main.tex:392-570`; they are *not* given a definition here. -/
 
-/-- `S₁ = S(𝒜; 𝒫(N), N^{1/11.49})` (`main.tex:361`), with `𝒜` as at `main.tex:282`. -/
+/-- `S₁ = S(𝒜; 𝒫(N), N^{1/11.49})` (`main.tex:361`) with the paper's sieve set
+`𝒫(N) = {p ∈ 𝒫 : (p,N) = 1}` (`main.tex:286`), i.e. the `S_C` count. -/
 noncomputable def S1of (N : ℕ) : ℝ :=
+  (S_C (aSet N) N ((N : ℝ) ^ (100 / 1149 : ℝ)) : ℝ)
+
+/-- `S₂ = S(𝒜; 𝒫(N), N^{1/6.18})` (`main.tex:367`) with the paper's sieve set. -/
+noncomputable def S2of (N : ℕ) : ℝ :=
+  (S_C (aSet N) N ((N : ℝ) ^ (50 / 309 : ℝ)) : ℝ)
+
+/-- Early reading of `S₁`: sieve over *all* odd primes below `N^{1/11.49}`.  It removes
+more than the paper's `𝒫(N)`-sieve, hence `S1of_allOdd ≤ S1of` (proved in
+`S1UpperChain`).  Kept for the modules of the all-odd layer. -/
+noncomputable def S1of_allOdd (N : ℕ) : ℝ :=
   (S_R (aSet N) N ((N : ℝ) ^ (100 / 1149 : ℝ)) : ℝ)
 
-/-- `S₂ = S(𝒜; 𝒫(N), N^{1/6.18})` (`main.tex:367`). -/
-noncomputable def S2of (N : ℕ) : ℝ :=
+/-- Early reading of `S₂`: sieve over all odd primes below `N^{1/6.18}`. -/
+noncomputable def S2of_allOdd (N : ℕ) : ℝ :=
   (S_R (aSet N) N ((N : ℝ) ^ (50 / 309 : ℝ)) : ℝ)
 
-/-- Definition-level check: `S1of` is the indicator sum over `𝒜` of coprimality to
-`P(N^{1/11.49})`.  The paper's sieve condition is `(a, P(z)) = 1` **only**
-(`main.tex:288`); the `(p, N) = 1` conditions of `main.tex:361-363` are on the
-summation primes of the Buchstab expansion, not on the elements of `𝒜`. -/
-theorem S1of_eq_sum_indicator (N : ℕ) :
-    S1of N = ∑ a ∈ aSet N,
+/-- Definition-level check: `S1of` is exactly the cop-sieve count of `SieveCop` at the
+level `N^{1/11.49}` (the paper's sieve set `𝒫(N)`, `main.tex:286`). -/
+theorem S1of_eq_siftedCop_card (N : ℕ) :
+    S1of N = ((siftedCop (aSet N) N ((N : ℝ) ^ (100 / 1149 : ℝ))).card : ℝ) := rfl
+
+/-- The same definition-level check for `S₂`. -/
+theorem S2of_eq_siftedCop_card (N : ℕ) :
+    S2of N = ((siftedCop (aSet N) N ((N : ℝ) ^ (50 / 309 : ℝ))).card : ℝ) := rfl
+
+/-- Definition-level check for the early reading `S1of_allOdd`.  This was the earlier
+definition-level check for `S1of`; the paper's condition is on `𝒫(N)`, so the all-odd
+count is not what (13) counts. -/
+theorem S1of_allOdd_eq_sum_indicator (N : ℕ) :
+    S1of_allOdd N = ∑ a ∈ aSet N,
       if Nat.Coprime a (primorialOddR ((N : ℝ) ^ (100 / 1149 : ℝ)))
         then (1 : ℝ) else 0 := by
-  unfold S1of
+  unfold S1of_allOdd
   rw [S_R_eq_sum_indicator]
   push_cast
   rfl
 
-/-- The same definition-level check for `S₂`. -/
-theorem S2of_eq_sum_indicator (N : ℕ) :
-    S2of N = ∑ a ∈ aSet N,
+/-- The same definition-level check for `S2of_allOdd`. -/
+theorem S2of_allOdd_eq_sum_indicator (N : ℕ) :
+    S2of_allOdd N = ∑ a ∈ aSet N,
       if Nat.Coprime a (primorialOddR ((N : ℝ) ^ (50 / 309 : ℝ)))
         then (1 : ℝ) else 0 := by
-  unfold S2of
+  unfold S2of_allOdd
   rw [S_R_eq_sum_indicator]
   push_cast
   rfl
 
 /-- **`S₁` is a bare sieve count** (`main.tex:361`): `S₁ = S(𝒜;𝒫(N), N^{1/11.49})`,
-i.e. the ordinary integer sieve `S(𝒜; P(⌈N^{1/11.49}⌉₊))` — an equality, with the
-`(a,P(z)) = 1` condition only (`main.tex:288`). -/
-theorem S1of_eq_paper_S1 (N : ℕ) :
-    S1of N = (S (aSet N) ⌈(N : ℝ) ^ (100 / 1149 : ℝ)⌉₊ : ℝ) := by
-  unfold S1of
+i.e. the ordinary integer sieve `S(𝒜; P(⌈N^{1/11.49}⌉₊))` — an equality. -/
+theorem S1of_allOdd_eq_paper_S1 (N : ℕ) :
+    S1of_allOdd N = (S (aSet N) ⌈(N : ℝ) ^ (100 / 1149 : ℝ)⌉₊ : ℝ) := by
+  unfold S1of_allOdd
   rw [S_R_eq_S_ceil]
 
 /-- **`S₂` is a bare sieve count** (`main.tex:367`): `S₂ = S(𝒜;𝒫(N), N^{1/6.18})`. -/
-theorem S2of_eq_paper_S2 (N : ℕ) :
-    S2of N = (S (aSet N) ⌈(N : ℝ) ^ (50 / 309 : ℝ)⌉₊ : ℝ) := by
-  unfold S2of
+theorem S2of_allOdd_eq_paper_S2 (N : ℕ) :
+    S2of_allOdd N = (S (aSet N) ⌈(N : ℝ) ^ (50 / 309 : ℝ)⌉₊ : ℝ) := by
+  unfold S2of_allOdd
   rw [S_R_eq_S_ceil]
 
 /-- `S₃` of `main.tex:392--405`: the leading sum of (15), namely

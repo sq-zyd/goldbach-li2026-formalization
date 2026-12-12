@@ -78,12 +78,12 @@ theorem s3_bound_in_theta_units {N : ℕ} {D : IwaniecSieveData}
 `S₁, S₂, S₃` 落到仓库里已有的定义上；`S₄ … S₁₅` 没有定义，作为参数给出。 -/
 structure LiInputs (S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 : ℕ → ℝ) : Prop where
   /-- `(13) S₁ ≥ 12.902021 · C(N)N/(log N)²` —— `main.tex:385`。
-  落点：`Interface.lean:151` 的 `S1of`（论文 `S(𝒜;𝒫(N),N^{1/11.49})` 的计数）。
-  完成度：`S1of` 的定义级恒等式已证（`S1of_eq_paper_S1`），估计本身未证；
+  落点：`Interface.lean:161` 的 `S1of`（论文 `S(𝒜;𝒫(N),N^{1/11.49})` 的计数，筛集 `𝒫(N)`）。
+  完成度：`S1of` 的定义级恒等式已证（`S1of_eq_siftedCop_card`），估计本身未证；
   `S1S2ExpansionCop.lean` 给了精确的 Buchstab 展开（`S1ofC_eq_expansion`），等价改写用。 -/
   S1_ge : ∀ᶠ N : ℕ in atTop, (12902021 / 1000000) * theta N ≤ S1of N
   /-- `(14) S₂ ≥ 6.533916 · C(N)N/(log N)²` —— `main.tex:389`。
-  落点：`Interface.lean:155` 的 `S2of`（`S(𝒜;𝒫(N),N^{1/6.18})`）。估计未证。 -/
+  落点：`Interface.lean:165` 的 `S2of`（`S(𝒜;𝒫(N),N^{1/6.18})`）。估计未证。 -/
   S2_ge : ∀ᶠ N : ℕ in atTop, (6533916 / 1000000) * theta N ≤ S2of N
   /-- `(16) S₃ ≤ 10.436523 · C(N)N/(log N)²` —— `main.tex:405`（显示块 `main.tex:399-406`，
   `k = 12.3` 见 `main.tex:407`）。

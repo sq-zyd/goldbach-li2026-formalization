@@ -140,13 +140,13 @@ theorem card_le_S_add_sum (A : Finset ℕ) (z : ℕ) :
 /-! ## `S₂` never exceeds `S₁` (levels `N^{1/6.18}` vs `N^{1/11.49}`) -/
 
 /-- `S₂ ≤ S₁`: the level `N^{1/6.18}` is larger than `N^{1/11.49}`, so `P(z)` gains
-primes and the sieve removes more (`main.tex:361`, `367`; `S_anti_z`). -/
+primes and the sieve removes more (`main.tex:361`, `367`; `S_anti_z`).  Both counts are
+the paper's `S_C`-layer counts (sieve set `𝒫(N)`, `main.tex:286`). -/
 theorem S2of_le_S1of (N : ℕ) (hN : 1 ≤ N) : S2of N ≤ S1of N := by
-  rw [S2of_eq_paper_S2, S1of_eq_paper_S1]
-  apply Nat.cast_le.mpr
-  apply S_anti_z
-  · apply Nat.ceil_mono
-    have h1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
-    have hexp : (100 / 1149 : ℝ) ≤ 50 / 309 := by norm_num
-    exact Real.rpow_le_rpow_of_exponent_le h1 hexp
+  have h1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have hz : (N : ℝ) ^ (100 / 1149 : ℝ) ≤ (N : ℝ) ^ (50 / 309 : ℝ) := by
+    refine Real.rpow_le_rpow_of_exponent_le h1 ?_
+    norm_num
+  unfold S2of S1of
+  exact_mod_cast Finset.card_le_card (siftedCop_anti hz)
 end Li2026

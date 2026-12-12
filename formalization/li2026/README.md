@@ -54,9 +54,11 @@ lake env lean Conjectures\Goldbach\Li2026\S3NumericBridge.lean      # 示例
 | `BuchstabIdentity.lean` | 72 | ✔ | `S_eq_sub_sum_removed`（两层 Buchstab）、`removed_eq_S_R_filter`、`S_eq_three_level`（三层） |
 | `Interval.lean` | 96 | ✔ | `removed`、`S_N_step`、`S_N_eq_sum`（区间和迭代）、`S_R_eq_sum`、`natPow_lt_iff_rpow` |
 | `SieveReal.lean` | 210 | ✔ | `primorialOddR`、`S_N`、`S_R`、`S_R_eq_S_ceil`、`S_R_eq_sum_indicator` |
-| `Interface.lean` | 206 | ✔ | `NumericEvaluations`（15 个常数接口）、`L31Combination`、`S1of`/`S2of`/`S3of`、`numeric_evaluations_to_bounds` |
+| `Interface.lean` | 233 | ✔ | `NumericEvaluations`（15 个常数接口）、`L31Combination`、`S1of`/`S2of`/`S3of`、`numeric_evaluations_to_bounds` |
 | `External.lean` | 202 | ✔ | `Thm11Inputs`（17 字段）、`fourD_ge_of_inputs`、`D12_ge_of_interface` |
-| `S1S2Expansion.lean` | 165 | ✔ | (13)(14) 全素数口径：`S1of_eq_expansion`、`S2of_eq_expansion` |
+| `S1S2Expansion.lean` | 169 | ✔ | (13)(14) 全素数口径：`S1of_allOdd_eq_expansion`、`S2of_allOdd_eq_expansion` |
+| `S1UpperChain.lean` | 176 | ✔ | 上界 `S1of_le_main_add_err : S1of N ≤ s1Main N + s1Err N`；通用桥 `S_R_le_S_C`；`S1LowerBound`（(17) 前提）；主项 = `#𝒜·∏(1−1/(q−1))`；16 条声明 |
+| `S2UpperChain.lean` | 106 | ✔ | 上界 `S2of_le_main_add_err : S2of N ≤ s2Main N + s2Err N`；`inv_pred_sub_inv`（`1/(q−1)−1/q=1/(q(q−1))`）；`S2LowerBound`（(18) 前提）；10 条声明 |
 | `S3Expansion.lean` | 215 | ✔ | (15) 全素数口径：`S3of_eq_expansion`（精确等式）、`S3of_le_expansion` |
 | `SieveCop.lean` | 128 | ✔ | `𝒫(N)` 筛集层：`primorialCop`、`siftedCop`、`S_C`；`siftedCop_succ_of_not_coprime`（与旧层唯一实质差别） |
 | `S1S2ExpansionCop.lean` | 261 | ✔ | (13)(14) `𝒫(N)` 口径：`S1ofC_eq_expansion`、`S2ofC_eq_expansion`；`S_C_eq_sub_sum`、`S_C_eq_expansion3` |
@@ -67,6 +69,8 @@ lake env lean Conjectures\Goldbach\Li2026\S3NumericBridge.lean      # 示例
 | `S3Selberg.lean` | 147 | ✔ | 调和和上界 `AD_card_le`、`sum_range_inv_eq_harmonic`、`S3of_le_harmonic` |
 | `Sieve.lean` | 152 | ✔ | `primorialOdd_succ_ite`、`dvd_primorialOdd_lt`、`card_le_S_add_sum`、`S2of_le_S1of` |
 | `HhTable.lean` | 154 | ✔ | 论文 `main.tex:411-477` 的 `H`（28 段）/ `h`（30 段）分段数值表 |
+
+**口径（2026-12-12 15:05）**：`S1of`/`S2of` 现在按论文 `main.tex:286` 的 `𝒫(N)` 口径（即 `S_C`，筛素数满足 `(p,N)=1`）；旧的「全奇素数」口径保留为 `S1of_allOdd`/`S2of_allOdd`，并有 `S1of_allOdd ≤ S1of`、`S2of_allOdd ≤ S2of`。
 
 ## 与仓库其它快照的关系
 

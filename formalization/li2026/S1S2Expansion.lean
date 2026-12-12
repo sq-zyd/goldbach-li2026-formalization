@@ -21,9 +21,11 @@ The file has two layers:
 
 * `S_eq_expansion3` — the abstract four-segment identity for an arbitrary finite set
   `A` and real levels `zLo ≤ zHi` (pure sieve combinatorics, no distribution level).
-* `S1exp` / `S2exp` and `S1of_eq_expansion` / `S2of_eq_expansion` — the paper's (13)
-  and (14) as equalities between `S1of`/`S2of` (`Interface.lean`) and the four-segment
-  sums.
+* `S1exp` / `S2exp` and `S1of_allOdd_eq_expansion` / `S2of_allOdd_eq_expansion` — the
+  paper's (13) and (14) as equalities between the *all-odd* counts
+  `S1of_allOdd`/`S2of_allOdd` (`Interface.lean`) and the four-segment sums.  The
+  paper's own count (`S1of`, `S_C` layer) has the corresponding expansion in
+  `S1S2ExpansionCop`.
 
 ## Fidelity note on the `(p₁p₂,N) = 1` conditions — **open discrepancy, not resolved**
 
@@ -142,24 +144,26 @@ noncomputable def S2exp (N : ℕ) : ℝ :=
           ∑ s ∈ Rset ((N : ℝ) ^ ((1 : ℝ) / 500)) r,
             (S_R (AD (AD (AD (aSet N) q) r) s) 0 (s : ℝ) : ℝ)
 
-/-- **Equation (13) of `main.tex`**: `S₁ = S(𝒜;𝒫(N),N^{1/11.49})` is the
-four-segment sum with lower level `N^{1/500}` and upper level `N^{100/1149}`. -/
-theorem S1of_eq_expansion (N : ℕ) (hN : 1 ≤ N) : S1of N = S1exp N := by
+/-- **Equation (13) of `main.tex`** in the early (all-odd) reading:
+`S1of_allOdd = S(𝒜; 𝒫, N^{1/11.49})` is the four-segment sum with lower level
+`N^{1/500}` and upper level `N^{100/1149}`. -/
+theorem S1of_allOdd_eq_expansion (N : ℕ) (hN : 1 ≤ N) : S1of_allOdd N = S1exp N := by
   have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
   have hz : (N : ℝ) ^ ((1 : ℝ) / 500) ≤ (N : ℝ) ^ (100 / 1149 : ℝ) := by
     refine Real.rpow_le_rpow_of_exponent_le hN1 ?_
     norm_num
-  rw [S1of_eq_paper_S1, ← S_R_eq_S_ceil]
+  rw [S1of_allOdd_eq_paper_S1, ← S_R_eq_S_ceil]
   exact S_eq_expansion3 (aSet N) _ _ hz
 
-/-- **Equation (14) of `main.tex`**: `S₂ = S(𝒜;𝒫(N),N^{1/6.18})` is the
-four-segment sum with lower level `N^{1/500}` and upper level `N^{50/309}`. -/
-theorem S2of_eq_expansion (N : ℕ) (hN : 1 ≤ N) : S2of N = S2exp N := by
+/-- **Equation (14) of `main.tex`** in the early (all-odd) reading:
+`S2of_allOdd = S(𝒜; 𝒫, N^{1/6.18})` is the four-segment sum with lower level
+`N^{1/500}` and upper level `N^{50/309}`. -/
+theorem S2of_allOdd_eq_expansion (N : ℕ) (hN : 1 ≤ N) : S2of_allOdd N = S2exp N := by
   have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
   have hz : (N : ℝ) ^ ((1 : ℝ) / 500) ≤ (N : ℝ) ^ (50 / 309 : ℝ) := by
     refine Real.rpow_le_rpow_of_exponent_le hN1 ?_
     norm_num
-  rw [S2of_eq_paper_S2, ← S_R_eq_S_ceil]
+  rw [S2of_allOdd_eq_paper_S2, ← S_R_eq_S_ceil]
   exact S_eq_expansion3 (aSet N) _ _ hz
 
 end Li2026

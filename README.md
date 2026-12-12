@@ -2,6 +2,8 @@
 
 ## 2026-12-12 14:20 更新
 
+- **2026-12-12 15:05：S1/S2 上界链落地，口径统一为论文 𝒫(N)**：新增 [`formalization/li2026/S1UpperChain.lean`](formalization/li2026/S1UpperChain.lean)（`S1of ≤ s1Main + s1Err`）与 [`S2UpperChain.lean`](formalization/li2026/S2UpperChain.lean)（`S2of ≤ s2Main + s2Err`）；`S1of/S2of` 改按 `main.tex:286` 的 `𝒫(N)`（`S_C`），旧口径保留为 `S1of_allOdd/S2of_allOdd`。
+
 **1. 口径更正：`P(z)` 是与 `N` 互素的奇素数之积。** 论文 `S(𝒜;𝒫(N),z)`（`main.tex:288`）里的 `𝒫(N)` 是**筛集**，`P(z) = ∏_{p<z, (p,N)=1} p`（`:282` 的 `𝒫(q)` 同义）。我们原先按「全体奇素数」筛，二者在 `q | N` 时不同：反例 `N = 360000`、`q = 3`（`3 | N`）、窗口 `[N^{1/500}, N^{100/1149}) = [2,4)`、`a = N − 3 = 359997 = 3·11·10909`，`zLo = N^{1/500} ≈ 1.026` 时 `P(zLo) = 1`、`11` 与 `N` 互素 ⇒ 旧口径会把 `a` 算进 `S(𝒜₃; zLo)`，论文口径不会。据此新开一层：`SieveCop.lean`（`primorialCop`/`siftedCop`/`S_C`）、`S1S2ExpansionCop.lean`、`S3ExpansionCop.lean`、`S3NumericBridge.lean`；旧层保留（仍编译通过）。
 
 **2. 论文 (13)(14)(15) 三条展开式已证成精确等式**（不是不等式，`k ≥ 11.49` 为参数）：

@@ -19,8 +19,8 @@
 
 | # | 前提（`AllPremises` 字段） | 论文出处 | 我们证到哪 |
 |---|---|---|---|
-| 1 | `S1_lower` | `main.tex:385`（式 (13)） | 定义落 `S1of`（`Interface.lean:151`），Buchstab 精确展开 `S1ofC_eq_expansion` 已证；**估计本身未证** |
-| 2 | `S2_lower` | `main.tex:389`（式 (14)） | 同上，`S2of`（`Interface.lean:155`）+ `S2ofC_eq_expansion`；**估计未证** |
+| 1 | `S1_lower` | `main.tex:385`（式 (13)） | 定义落 `S1of`（`Interface.lean:161`，筛集 `𝒫(N)`），Buchstab 精确展开 `S1ofC_eq_expansion` 已证；**估计本身未证** |
+| 2 | `S2_lower` | `main.tex:389`（式 (14)） | 同上，`S2of`（`Interface.lean:165`）+ `S2ofC_eq_expansion`；**估计未证** |
 | 3 | `B3_rem` | `main.tex:308`（`O(N/z)`） | `RemEnvelope` 已定义（`RemEnvelope.lean`），`B3Final.remEnvelope_gives_partial_main` 把它压到主项的百分之一（`1/100·(N/p)·log z`）；**包络本身未证** |
 | 4 | `B3_segments` | `main.tex:295` + `:314` | 三段筛计数（switching + Buchstab 双筛）与求和↔积分（`S3Certificate.integral_le`）；**未证** |
 | 5 | `B4_integral` | `main.tex:399-405`（式 (16)） | `s3main` 已定义（`S3BoundExpr.lean:104`）；**数值积分未证**（这是 `10.436523` 这个数字的唯一来源） |
@@ -88,7 +88,23 @@ structure RestEstimates (S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 : ℕ → ℝ
   （正是 `B3Interface.B3PerPrime` 的三个字段，误差已编进 `errTerm N ε p`）；
 * `numeric`：把三段界求和后与 `S3bound` 比较（对应 `S3Certificate.integral_le` 的求和↔积分）。
 
-这一段是本文件**唯一**没有机检的部分：需要 switching 切换 + Buchstab 恒等式的双筛计数。 -/
+这一段是本文件**唯一**没有机检的部分：需要 switching 切换 + Buchstab 恒等式的双筛计数。
+
+机械层的规格记录（第 66–67 步）：`SegUpper.SegSide` 的 v1 版本（`loCoef`/`loNum` 一对
+`δ ≤ 1` 与 `z²(1+log z)⁴ ≤ δ`）**已废弃——它不可满足**；v2 改为每条 `lo`/`hi` 各一条
+`LinkPremises.SieveErrBound`（`1/S + 真实误差和 ≤ errTerm`）。见 `lab/b3-numeric-premises.md`
+第 5、9 节：v2 在 `nu q = 1/q` 下仍被数值推翻（`N = 10^6` 时误差和 2175.7 vs 预算 6.0），
+诊断是局部密度应为 `1/(q-1)`（`aSet N` 的元素是 `N - q`）。
+
+**撤回声明（第 68 步）**：`lo`/`hi` 目前**没有**机械层支撑。`SegUpper` 依赖
+`LinkPremises.SieveErrBound`，而它在 `aSet N` 的真实密度 `1/(q-1)` 下为假（误差侧
+`sum |lambda^2| |rem| = Theta(#A)` 而预算 `errTerm = Theta(#A / log N)`）；并且更根本地，
+`segMain = (N/p)/sieveProd` 比筛后真主项 `#A * prod(1 - 1/(q-1))` 大
+`Theta(log N * (log z)^2)`（`#A <= N/p` 丢一个 `log N`，`1/normalizer <= 1/S = normalizer`
+再放大 `e^(2 gamma) (log z)^2`），所以这个上界天然成立、没有信息量。
+本文件与 `SegUpper.lean` 里的桥（`lo_of_side`、`B3Segments_of_side`、`b3_of_remEnvelope`）
+仍然有价值：它们证明「若 `SieveErrBound` 成立则 `lo`/`hi` 成立」。详见
+`lab/b3-numeric-premises.md` 第 9、10 节。 -/
 structure B3Segments (N : ℕ) (k ε : ℝ) (D : IwaniecSieveData) : Prop where
   /-- `LO` 段：`S(𝒜_p; 𝒫(N), N^{1/k}) ≤ N/p·∏(1−1/q)^{-1} + ε·N/(p log²N)`。 -/
   lo : ∀ p ∈ PsetWinC N,
@@ -99,7 +115,14 @@ structure B3Segments (N : ℕ) (k ε : ℝ) (D : IwaniecSieveData) : Prop where
     ∀ p2 ∈ QsetC N ((N : ℝ) ^ ((1 : ℝ) / k)) ((N : ℝ) ^ (100 / 1149 : ℝ)),
       segMain N (p1 * p2) (zLoN N k)
         ≤ (S_C (AD (AD (aSet N) p1) p2) N ((N : ℝ) ^ ((1 : ℝ) / k)) : ℝ)
-  /-- `HI` 段：筛级取 `p₃` 本身。 -/
+  /-- `HI` 段：筛级取 `p₃` 本身。
+
+注（口径依赖，`SegUpper` 第 65 步实测）：本字段的 `S_C` 参数是**三层** `AD`
+（`AD (AD (AD (aSet 𝓐) p₁) p₂) p₃`），而主项 `segMain N (p₁p₂p₃) p₃` 隐含的是**单层**
+`AD (aSet N) (p₁p₂p₃)`。两层过滤 `p ∣ a` 与 `p₁p₂p₃ ∣ a` 只在 `p₁, p₂, p₃` **两两互素**时才等价
+（`SegUpper.AD_AD_eq_of_coprime`），本字段的成立**依赖**于窗口给出该互素性
+（`p₃ < p₂ < p₁`，见 `SegUpper` 文件头）。若以后放宽 `PsetWinC` 的下界使 `p₂` 可以与 `p₁` 重合，
+本字段会变成**假**命题——放宽窗口时必须同步改这里。 -/
   hi : ∀ p1 ∈ PsetWinC N,
     ∀ p2 ∈ QsetC N ((N : ℝ) ^ ((1 : ℝ) / k)) ((N : ℝ) ^ (100 / 1149 : ℝ)),
       ∀ p3 ∈ RsetC N ((N : ℝ) ^ ((1 : ℝ) / k)) p2,
