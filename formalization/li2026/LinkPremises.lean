@@ -1,5 +1,5 @@
 /-
-# `LinkPremises`：把 `SelbergLink` 的四条前提收到三条（第 3 条真证，第 2 条归约）
+# `LinkPremises`：把 `SelbergLink` 的四条前提收到三条
 
 `SelbergLink.lo_le_of_selberg_sieveProd` 剩四条前提：`hrem`、`hsum`、`hcard`、`hnumeric`。
 本文件处理前两条：
@@ -7,15 +7,29 @@
 * `hcard`：`#(AD (aSet N) p) ≤ N/p + 1` **真证**（初等算术：`a ↦ a/p` 单射进 `range (N/p+1)`）。
   精确的 `≤ N/p` 是**假的 / 证不出来**的：`a ∈ [0,N]` 中 `p` 的倍数本来就有 `⌊N/p⌋+1` 个
   （`a = 0` 对应 `q = N`），所以这里保留 `+1`，并把它吸收进 `hnumeric`（见文末说明）。
-* `hsum`：归约到 `∑_{d | P} err d ≤ z²(1+log z)⁴`（写成显式前提 `hErrSum`）+ 一条
-  `|lambdaSquared (optimalWeight …) d| ≤ 1`（写成显式前提 `hlam`：它需要 `optimalWeight`
-  的闭式 `μ d · selbergTerms d / normalizer`，本轮没证，留给下一步）。
+* `hsum`：归约到两条纯数值前提：`∑_d card(d)²·err_d ≤ z²(1+log z)⁴`（`hErrSum`）
+  与 `|λ_d| ≤ 1` 的**定理**（不再需要前提）。
 
-所以最终陈述 `lo_le_of_premises` 的前提是：`hrem` + `hlam` + `hErrSum` + `hnumeric`。
-其中 `hrem` 是分布输入（`main.tex:295` / `l31`），`hErrSum`、`hnumeric` 是纯数值，
-`hlam` 是 `optimalWeight` 的代数性质。
+## 第 4 条前提 `hlam` 被删掉了（2026-12-12，第三次更正）
+
+旧版把归约写成「`|lambdaSquared (optimalWeight …) d| ≤ 1`」当前提。**那条是假命题**：
+`lambdaSquared λ d` 按「`lcm a b = d` 的有序对」求和，`d` 可以是两个互素因子的很多种组合。
+见证（我们的线性密度 `ν q = 1/q`，`P = 3·5·7 = 105`，`z = 30`）：
+`λ_35 = 0`（`35 > z`）但 `λ²_35 = 2·λ_5λ_7 = 2·(−15/17)(−14/17) = 420/289 ≈ 1.45329 > 1`。
+脚本 `lab/lambda-witness.py` 逐项复算。
+
+所以归约改成用 `SelbergLambda.abs_lambdaSquared_le_card_sq`（真界 `|λ²_d| ≤ #(divisors d)²`）：
+
+  `∑_d |λ²_d|·err_d ≤ ∑_d (#(divisors d))²·err_d ≤ z²(1+log z)⁴`，
+
+右边整条写成显式数值前提 `hErrSum`。`|λ_d| ≤ 1` 本身已由 `SelbergLambda.abs_optimalWeight_le_one`
+无条件证出（不用作前提），它保证 `card(d)²` 这一层的计数界成立。
+
+于是 `lo_le_of_premises` 的前提是**三条**：`hrem` + `hErrSum` + `hnumeric`。
+其中 `hrem` 是分布输入（`main.tex:295` / `l31`），`hErrSum`、`hnumeric` 是纯数值。
 -/
 import Conjectures.Goldbach.Li2026.SelbergLink
+import Conjectures.Goldbach.Li2026.SelbergLambda
 
 namespace Li2026
 
@@ -58,15 +72,19 @@ theorem card_AD_aSet_cast_le (N p : ℕ) :
   have h3 : ((N / p : ℕ) : ℝ) ≤ (N : ℝ) / (p : ℝ) := Nat.cast_div_le
   linarith
 
-/-- 逐项求和：`|λ_d| ≤ 1` + `err ≥ 0` ⇒ `∑ |λ_d|·err_d ≤ ∑ err_d`。 -/
-theorem weightedErrSum_le_of_lambda_le_one (N p z : ℕ) (hP : Squarefree (primorialCopN N z))
-    (err : ℕ → ℝ)
-    (hlam : ∀ d, |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z) d| ≤ 1)
+/-- 逐项求和：`|λ²_d| ≤ #(divisors d)²`（`SelbergLambda` 的真界）+ `err ≥ 0`
+⇒ `∑ |λ²_d|·err_d ≤ ∑ #(divisors d)²·err_d`。
+
+旧版用 `|λ²_d| ≤ 1` 直接换，但那条是假的（`λ²_35 = 420/289`），故改为按分解计数界。 -/
+theorem weightedErrSum_le_card_sq (N p z : ℕ) (hP : Squarefree (primorialCopN N z))
+    (hz : 1 ≤ z) (err : ℕ → ℝ)
     (herrn : ∀ d ∈ (primorialCopN N z).divisors, 0 ≤ err d) :
     (∑ d ∈ (primorialCopN N z).divisors,
         |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z) d| * err d)
-      ≤ ∑ d ∈ (primorialCopN N z).divisors, err d :=
-  Finset.sum_le_sum fun d hd => mul_le_of_le_one_left (herrn d hd) (hlam d)
+      ≤ ∑ d ∈ (primorialCopN N z).divisors,
+          ((d.divisors.card : ℝ)) ^ 2 * err d :=
+  Finset.sum_le_sum fun d hd =>
+    mul_le_mul_of_nonneg_right (abs_lambdaSquared_le_card_sq (linSieve N p z hP) hz d) (herrn d hd)
 
 /-- 主项换成 `(N/p + 1)/normalizer` 的 Selberg 形界（把 `hcard` 的 `+1` 显式保留）。 -/
 theorem siftedSum_le_plus_one (N p z : ℕ) (hP : Squarefree (primorialCopN N z)) (hz : 1 ≤ z)
@@ -114,11 +132,13 @@ theorem siftedSum_le_plus_one_sieveProd (N p z : ℕ) (hP : Squarefree (primoria
     div_le_div_of_nonneg_left hX (sieveProd_pos N z) (sieveProd_le_normalizer N p z hP hz)
   exact hbase.trans (add_le_add hmono le_rfl)
 
-/-- **合并后的最终陈述**：`B3PerPrime.lo_le` 的单点形式，前提四条（全部显式）。
+/-- **合并后的最终陈述**：`B3PerPrime.lo_le` 的单点形式，前提三条（全部显式、且没有假命题）。
 
 * `hrem`：`rem` 的逐 `d` 包络（分布输入，`main.tex:295` / `l31`）；
-* `hlam`：`|lambdaSquared (optimalWeight …) d| ≤ 1`（`optimalWeight` 的代数性质）；
-* `hErrSum`：`∑_{d | P} err d ≤ z²(1+log z)⁴`（纯数值，`P = primorialCopN N z`）；
+* `hErrSum`：`∑_{d | P} #(divisors d)²·err_d ≤ z²(1+log z)⁴`（纯数值，`P = primorialCopN N z`）——
+  这里多出 `#(divisors d)²` 这一层，是因为 `lambdaSquared` 按「`lcm a b = d` 的有序对」求和，
+  `|λ²_d| ≤ #(divisors d)²`（`SelbergLambda.abs_lambdaSquared_le_card_sq`），不能直接用 `|λ²_d| ≤ 1`
+  （后者是假的：`λ²_35 = 420/289`，见 `lab/lambda-witness.py`）；
 * `hnumeric`：`(N/p + 1)/sieveProd + z²(1+log z)⁴ ≤ segMain N p z + errTerm N ε p`
   ——注意这里用 `N/p + 1`（`hcard` 的 `+1` 已经吸收进这一条，`B3Interface.segMain` 未改动）。
 
@@ -126,8 +146,7 @@ theorem siftedSum_le_plus_one_sieveProd (N p z : ℕ) (hP : Squarefree (primoria
 theorem lo_le_of_premises {N p z : ℕ} {ε : ℝ}
     (hP : Squarefree (primorialCopN N z)) (hz : 1 ≤ z) (err : ℕ → ℝ)
     (hrem : ∀ d ∈ (primorialCopN N z).divisors, |(linSieve N p z hP).rem d| ≤ err d)
-    (hlam : ∀ d, |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z) d| ≤ 1)
-    (hErrSum : (∑ d ∈ (primorialCopN N z).divisors, err d)
+    (hErrSum : (∑ d ∈ (primorialCopN N z).divisors, ((d.divisors.card : ℝ)) ^ 2 * err d)
       ≤ (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4)
     (hnumeric : ((N : ℝ) / (p : ℝ) + 1) / (sieveProd N z)
         + (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4
@@ -138,7 +157,7 @@ theorem lo_le_of_premises {N p z : ℕ} {ε : ℝ}
   have hsum : (∑ d ∈ (primorialCopN N z).divisors,
         |BoundingSieve.lambdaSquared (optimalWeight (linSieve N p z hP) z) d| * err d)
       ≤ (z : ℝ) ^ 2 * (1 + Real.log (z : ℝ)) ^ 4 :=
-    (weightedErrSum_le_of_lambda_le_one N p z hP err hlam herrn).trans hErrSum
+    (weightedErrSum_le_card_sq N p z hP hz err herrn).trans hErrSum
   exact (siftedSum_le_plus_one_sieveProd N p z hP hz err hrem hsum).trans hnumeric
 
 end Li2026

@@ -52,13 +52,20 @@ theorem abs_optimalWeight_le_one (s : BoundingSieve) {z d : ℕ} (hz : 1 ≤ z) 
   · rw [optimalWeight, ite_eq_right hd, abs_zero]
     norm_num
 
-/-- 对 `linSieve` 的专用形式（`LinkPremises` 里 `hlam` 想要的那条，改到 `optimalWeight` 层）。 -/
+/-- 对 `linSieve` 的专用形式：`LinkPremises` 的误差项直接用这条（曾是前提 `hlam`，现为定理）。 -/
 theorem abs_optimalWeight_linSieve_le_one (N p z : ℕ)
     (hP : Squarefree (primorialCopN N z)) (hz : 1 ≤ z) (d : ℕ) :
     |optimalWeight (linSieve N p z hP) z d| ≤ 1 :=
   abs_optimalWeight_le_one _ hz
 
-/-- `lambdaSquared` 层可证的真界：按「有序对分解」计数，最多 `#(divisors d)²`。 -/
+/-- `lambdaSquared` 层可证的真界：按「有序对分解」计数，最多 `#(divisors d)²`。
+
+**不要把这条加强成 `|λ²_d| ≤ 1`——那是假命题**，反例用我们自己的线性密度 `ν q = 1/q`：
+取 `P = 3·5·7 = 105`、`z = 30`，则 `λ_5 = -15/17`、`λ_7 = -14/17`，
+`λ_35 = λ_105 = 0`（因为 `35 > z`），但
+`λ²_35 = λ_5λ_7 + λ_7λ_5 = 420/289 ≈ 1.45329 > 1`（同时 `λ²_105 = -420/289`）。
+原因：`lambdaSquared` 按「`lcm a b = d` 的**有序对**」求和，一个 `d` 可以被拆成多种互素因子对。
+复算：`times/goldbach/lab/lambda-witness.py`（精确有理数）。 -/
 theorem abs_lambdaSquared_le_card_sq (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) (d : ℕ) :
     |BoundingSieve.lambdaSquared (optimalWeight s z) d| ≤
       ((d.divisors.card : ℝ)) ^ 2 := by
