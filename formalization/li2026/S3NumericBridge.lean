@@ -5,13 +5,14 @@ import Conjectures.Goldbach.Li2026.S3BoundExpr
 # `S₃` 数值桥：两条未证输入 → `S₃ ≤ 10.436523 · C(N)N/(log N)²`
 
 本文件把 `S3BoundExpr.lean` 的定义与 (15) 的展开接起来。`S₃` 的口径以
-`S3ExpansionCop.lean` 的 `S3sumC` 为准（**不是** `S3ofC`；见 `lab/notebook-weakchen.md`
-第 29 步的父裁决），即 `main.tex:394` 左端的
-`∑_{p, (p,N)=1} S(𝒜_p; 𝒫(N), N^{1/11.49})`。
+`S3ExpansionCop.lean` 的 `S3winC` 为准：窗口 `N^{1/11.49} ≤ p < N^{25/128}` 来自 `l31`（`main.tex:295`），
+**不是** `S3ofC`，也**不是**无窗口的 `S3sumC`（`main.tex:394` 左端；
+它的 `p ≥ N^{25/128}` 尾巴约 `N log log N / log N`，量级远大于 `N/(log N)²`，
+故 B3 只对窗口版负责；见 `lab/notebook-weakchen.md` 第 29/38 步、`lab/B3-plan.md` §1.4）。
 
 两个缺口作为**假设**（`lab/blockers.md` B3/B4），不是公理：
 
-* `sieve_le_integral : S3sumC N ≤ S3bound N D` —— (15) 的 Buchstab 展开 + Iwaniec
+* `sieve_le_integral : S3winC N ≤ S3bound N D` —— (15) 的 Buchstab 展开 + Iwaniec
   线性筛 + Chen 双筛的切换式，属研究级输入（B3）；
 * `integral_le : s3main D ≤ 10.436523 · e^{-γ}/2` —— `main.tex:400-404` 的二维/三维
   数值积分，`main.tex:407` 说 "by numerical calculations"（B4）。
@@ -30,19 +31,19 @@ namespace Li2026
 
 open scoped intervalIntegral
 
-/-- (16) 的两条未证输入：筛法给出 `S3sumC ≤ S3bound`（B3），数值积分给出
+/-- (16) 的两条未证输入：筛法给出 `S3winC ≤ S3bound`（B3），数值积分给出
 `s3main ≤ 10.436523·e^{-γ}/2`（B4）。二者都是**假设参数**，不是公理。 -/
 structure S3Certificate (N : ℕ) (D : IwaniecSieveData) : Prop where
   /-- B3：Chen 双筛 + switching + Buchstab 展开给出的 (16) 左端比较。 -/
-  sieve_le_integral : S3sumC N ≤ S3bound N D
+  sieve_le_integral : S3winC N ≤ S3bound N D
   /-- B4：`main.tex:400-404` 的数值积分上界（`k = 12.3`，`H = H_{1/2}`，`h = h_{1/2}`）。 -/
   integral_le : s3main D ≤ (10.436523 : ℝ) * Real.exp (-Real.eulerMascheroniConstant) / 2
 
-/-- **主定理**：两条输入 ⇒ `S3sumC N ≤ 10.436523 · C(N)N/(log N)²`，
+/-- **主定理**：两条输入 ⇒ `S3winC N ≤ 10.436523 · C(N)N/(log N)²`，
 即 `main.tex:405` 的 `S₃ ≤ 10.436523 C(N)N/(log N)²`。 -/
 theorem s3_le_constant {N : ℕ} {D : IwaniecSieveData}
     (hcert : S3Certificate N D) (_hN : 1 ≤ N) :
-    S3sumC N ≤ (10.436523 : ℝ) * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
+    S3winC N ≤ (10.436523 : ℝ) * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
   have hg : (0 : ℝ) < Real.exp Real.eulerMascheroniConstant := Real.exp_pos _
   have hM : (2 / Real.exp Real.eulerMascheroniConstant)
         * ((10.436523 : ℝ) * Real.exp (-Real.eulerMascheroniConstant) / 2)
@@ -61,12 +62,12 @@ theorem s3_le_constant {N : ℕ} {D : IwaniecSieveData}
       exact div_nonneg (by linarith) (by linarith)
     have hN0 : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
     exact div_nonneg (mul_nonneg hC hN0) (sq_nonneg _)
-  have hstep : S3sumC N
+  have hstep : S3winC N
       ≤ (10.436523 : ℝ)
         * (Real.exp (-Real.eulerMascheroniConstant)
             * Real.exp (-Real.eulerMascheroniConstant))
         * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
-    calc S3sumC N ≤ S3bound N D := hcert.sieve_le_integral
+    calc S3winC N ≤ S3bound N D := hcert.sieve_le_integral
       _ = ((2 / Real.exp Real.eulerMascheroniConstant) * s3main D)
             * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
             unfold S3bound
@@ -84,7 +85,7 @@ theorem s3_le_constant {N : ℕ} {D : IwaniecSieveData}
   have he0 : (0 : ℝ) ≤ Real.exp (-Real.eulerMascheroniConstant) := le_of_lt (Real.exp_pos _)
   have hsq : Real.exp (-Real.eulerMascheroniConstant)
       * Real.exp (-Real.eulerMascheroniConstant) ≤ 1 := by nlinarith
-  calc S3sumC N
+  calc S3winC N
       ≤ (10.436523 : ℝ)
         * (Real.exp (-Real.eulerMascheroniConstant)
             * Real.exp (-Real.eulerMascheroniConstant))

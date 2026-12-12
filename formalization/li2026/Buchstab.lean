@@ -236,6 +236,10 @@ structure IwaniecSieveData where
   f_eq : ∀ u : ℝ, 2 ≤ u → u ≤ 4 → f u = buchstabf u
   F_nonneg : ∀ u : ℝ, 1 ≤ u → 0 ≤ F u
   f_nonneg : ∀ u : ℝ, 2 ≤ u → 0 ≤ f u
+  /-- Positivity of `F` (excludes the degenerate `F ≡ 0` reading of (16)). -/
+  F_pos : ∀ u : ℝ, 0 < u → 0 < F u
+  /-- Positivity of `f` (excludes the degenerate `f ≡ 0` reading of (16)). -/
+  f_pos : ∀ u : ℝ, 0 < u → 0 < f u
   F_recurrence : ∀ u : ℝ, 3 < u → HasDerivAt (fun v => v * F v) (F (u - 1)) u
 
 end Li2026

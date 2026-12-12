@@ -201,7 +201,10 @@ def PsetC (N : ℕ) : Finset ℕ :=
 
 /-- **The genuine left-hand side of (15)**: `∑_{p ≤ N, (p,N)=1} S(𝒜_p; 𝒫(N), N^{1/11.49})`
 (the Cop-layer version of `S3Expansion.S3of`, and of `Interface.S3of`).  **This is the
-official `S₃`**: 与 `10.436523`（`main.tex:405`）对接的是本对象，`S3ofC` 只是辅助。 -/
+**无窗口的中间量**（`main.tex:394` 左端）：`l31`（`main.tex:295`）的 `S₃` 带窗口
+`N^{1/11.49} ≤ p < N^{25/128}`，对应的对象是 `S3winC`。本对象**不是** (16) 的对象，
+**勿用于 B3**：它的 `p ≥ N^{25/128}` 尾巴约 `N log log N / log N`，量级远大于
+`N/(log N)²`（见 `lab/notebook-weakchen.md` 第 38 步与 `lab/B3-plan.md` §1.4）。 -/
 noncomputable def S3sumC (N : ℕ) : ℝ :=
   ∑ p ∈ PsetC N, (S_C (AD (aSet N) p) N ((N : ℝ) ^ (100 / 1149 : ℝ)) : ℝ)
 
@@ -235,6 +238,63 @@ theorem S3sumC_eq_expansion (N : ℕ) (hN : 1 ≤ N) (k : ℝ) (hk : 11.49 ≤ k
       _ = (100 : ℝ) / 1149 := by norm_num
   unfold S3sumC S3loSumC S3midSumC S3hiSumC
   trans ∑ p ∈ PsetC N,
+      ((S_C (AD (aSet N) p) N ((N : ℝ) ^ ((1 : ℝ) / k)) : ℝ)
+        - ∑ q ∈ QsetC N ((N : ℝ) ^ ((1 : ℝ) / k)) ((N : ℝ) ^ (100 / 1149 : ℝ)),
+            (S_C (AD (AD (aSet N) p) q) N ((N : ℝ) ^ ((1 : ℝ) / k)) : ℝ)
+        + ∑ q ∈ QsetC N ((N : ℝ) ^ ((1 : ℝ) / k)) ((N : ℝ) ^ (100 / 1149 : ℝ)),
+            ∑ r ∈ RsetC N ((N : ℝ) ^ ((1 : ℝ) / k)) q,
+              (S_C (AD (AD (AD (aSet N) p) q) r) N (r : ℝ) : ℝ))
+  · exact Finset.sum_congr rfl
+      (fun p _ => S_C_eq_expansion2 (AD (aSet N) p) N _ _ hz)
+  · simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
+
+-- ---------------------------------------------------------------- window (l31, main.tex:295)
+
+/-- The prime window of `l31` (`main.tex:295`): `N^{1/11.49} ≤ p < N^{25/128}` with `(p,N) = 1`.
+
+`Finset.range ⌈N^{25/128}⌉₊` encodes `p < N^{25/128}` exactly for integer `p`
+(`Nat.lt_ceil`), and `100/1149 = 1/11.49` exactly. -/
+noncomputable def PsetWinC (N : ℕ) : Finset ℕ :=
+  (Finset.range ⌈(N : ℝ) ^ (25 / 128 : ℝ)⌉₊).filter
+    (fun p => p.Prime ∧ Nat.Coprime p N ∧ (N : ℝ) ^ (100 / 1149 : ℝ) ≤ (p : ℝ))
+
+/-- **`S₃` of `l31`** (`main.tex:295`): the **windowed** sum
+`∑_{N^{1/11.49} ≤ p < N^{25/128}, (p,N)=1} S(𝒜_p; 𝒫(N), N^{1/11.49})`.
+
+This — and not the unwindowed `S3sumC` — is the object that (16) bounds (`main.tex:400`
+integrates `t₁ = log p / log N` over `(1/11.49, 25/128)`, i.e. exactly this window). -/
+noncomputable def S3winC (N : ℕ) : ℝ :=
+  ∑ p ∈ PsetWinC N, (S_C (AD (aSet N) p) N ((N : ℝ) ^ (100 / 1149 : ℝ)) : ℝ)
+
+/-- The `LO` sum of the windowed (15): `∑_{p ∈ window} S(𝒜_p; 𝒫(N), N^{1/k})`. -/
+noncomputable def S3loWinC (N : ℕ) (k : ℝ) : ℝ :=
+  ∑ p ∈ PsetWinC N, (S_C (AD (aSet N) p) N ((N : ℝ) ^ ((1 : ℝ) / k)) : ℝ)
+
+/-- The `MID` double sum of the windowed (15). -/
+noncomputable def S3midWinC (N : ℕ) (k : ℝ) : ℝ :=
+  ∑ p1 ∈ PsetWinC N,
+    ∑ p2 ∈ QsetC N ((N : ℝ) ^ ((1 : ℝ) / k)) ((N : ℝ) ^ (100 / 1149 : ℝ)),
+      (S_C (AD (AD (aSet N) p1) p2) N ((N : ℝ) ^ ((1 : ℝ) / k)) : ℝ)
+
+/-- The `HI` triple sum of the windowed (15). -/
+noncomputable def S3hiWinC (N : ℕ) (k : ℝ) : ℝ :=
+  ∑ p1 ∈ PsetWinC N,
+    ∑ p2 ∈ QsetC N ((N : ℝ) ^ ((1 : ℝ) / k)) ((N : ℝ) ^ (100 / 1149 : ℝ)),
+      ∑ p3 ∈ RsetC N ((N : ℝ) ^ ((1 : ℝ) / k)) p2,
+        (S_C (AD (AD (AD (aSet N) p1) p2) p3) N (p3 : ℝ) : ℝ)
+
+/-- **The windowed (15) as an exact Lean identity**:
+`S3winC N = S3loWinC N k − S3midWinC N k + S3hiWinC N k` for `1 ≤ N`, `k ≥ 11.49`
+(the window only restricts the outer `p`-sum, so the Buchstab algebra is unchanged). -/
+theorem S3winC_eq_expansion (N : ℕ) (hN : 1 ≤ N) (k : ℝ) (hk : 11.49 ≤ k) :
+    S3winC N = S3loWinC N k - S3midWinC N k + S3hiWinC N k := by
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have hz : (N : ℝ) ^ ((1 : ℝ) / k) ≤ (N : ℝ) ^ (100 / 1149 : ℝ) := by
+    refine Real.rpow_le_rpow_of_exponent_le hN1 ?_
+    calc (1 : ℝ) / k ≤ (1 : ℝ) / 11.49 := one_div_le_one_div_of_le (by norm_num) hk
+      _ = (100 : ℝ) / 1149 := by norm_num
+  unfold S3winC S3loWinC S3midWinC S3hiWinC
+  trans ∑ p ∈ PsetWinC N,
       ((S_C (AD (aSet N) p) N ((N : ℝ) ^ ((1 : ℝ) / k)) : ℝ)
         - ∑ q ∈ QsetC N ((N : ℝ) ^ ((1 : ℝ) / k)) ((N : ℝ) ^ (100 / 1149 : ℝ)),
             (S_C (AD (AD (aSet N) p) q) N ((N : ℝ) ^ ((1 : ℝ) / k)) : ℝ)
