@@ -1,5 +1,6 @@
 import Conjectures.Goldbach.Li2026.S3ExpansionCop
 import Conjectures.Goldbach.Li2026.S3BoundExpr
+import Conjectures.Goldbach.Li2026PaperImpliesFrozen
 
 /-!
 # `S₃` 数值桥：两条未证输入 → `S₃ ≤ 10.436523 · C(N)N/(log N)²`
@@ -24,7 +25,11 @@ import Conjectures.Goldbach.Li2026.S3BoundExpr
 `S₃` 只是其中一项（系数 `2`，在减号里），常数 `7.8912` 由 `Assembly.lean` 的
 `combination_value`/`lower_aggregate`/`upper_aggregate`/`assembly_four_D` 负责。
 **单独**把 `S₃` 卡到 `10.436523` 并不给出 `1.9728` —— 见本文件末的
-`s3_term_separated`。
+`s3_weight_exceeds_final_constant`。
+
+关于常数口径：`10.436523` 是 `C(N)N/(log N)²` 的系数，`C(N) = C₂·∏(l-1)/(l-2)`；
+`S3BoundExpr.S3bound` 用 `CN N = C₂·chenC N` 编码（早期版本漏了 `C₂`，把 `S3bound`
+高估了 `1/C₂ ≈ 1.5146` 倍）。
 -/
 
 namespace Li2026
@@ -39,11 +44,12 @@ structure S3Certificate (N : ℕ) (D : IwaniecSieveData) : Prop where
   /-- B4：`main.tex:400-404` 的数值积分上界（`k = 12.3`，`H = H_{1/2}`，`h = h_{1/2}`）。 -/
   integral_le : s3main D ≤ (10.436523 : ℝ) * Real.exp (-Real.eulerMascheroniConstant) / 2
 
-/-- **主定理**：两条输入 ⇒ `S3winC N ≤ 10.436523 · C(N)N/(log N)²`，
-即 `main.tex:405` 的 `S₃ ≤ 10.436523 C(N)N/(log N)²`。 -/
+/-- **主定理**：两条输入 ⇒ `S3winC N ≤ 10.436523 · theta N`，即 `main.tex:405` 的
+`S₃ ≤ 10.436523 · C(N)N/(log N)²`（这里 `C(N) = CN N = C₂·∏(l-1)/(l-2)`，`theta N` 与
+`Li2026PaperImpliesFrozen.lean:49` 的定义相同）。 -/
 theorem s3_le_constant {N : ℕ} {D : IwaniecSieveData}
     (hcert : S3Certificate N D) (_hN : 1 ≤ N) :
-    S3winC N ≤ (10.436523 : ℝ) * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
+    S3winC N ≤ (10.436523 : ℝ) * theta N := by
   have hg : (0 : ℝ) < Real.exp Real.eulerMascheroniConstant := Real.exp_pos _
   have hM : (2 / Real.exp Real.eulerMascheroniConstant)
         * ((10.436523 : ℝ) * Real.exp (-Real.eulerMascheroniConstant) / 2)
@@ -52,29 +58,36 @@ theorem s3_le_constant {N : ℕ} {D : IwaniecSieveData}
             * Real.exp (-Real.eulerMascheroniConstant)) := by
     rw [Real.exp_neg]
     field_simp
-  have hc : (0 : ℝ) ≤ chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2 := by
-    have hC : (0 : ℝ) ≤ chenC N := by
-      unfold chenC
-      refine Finset.prod_nonneg ?_
-      intro l hl
-      have hl2 : 2 < l := (Finset.mem_filter.mp hl).2
-      have hlR : (2 : ℝ) < (l : ℝ) := by exact_mod_cast hl2
-      exact div_nonneg (by linarith) (by linarith)
+  have hprod : (0 : ℝ) ≤ chenC N := by
+    unfold chenC
+    refine Finset.prod_nonneg ?_
+    intro l hl
+    have hl2 : 2 < l := (Finset.mem_filter.mp hl).2
+    have hlR : (2 : ℝ) < (l : ℝ) := by exact_mod_cast hl2
+    exact div_nonneg (by linarith) (by linarith)
+  have hC : (0 : ℝ) ≤ CN N := by
+    unfold CN
+    exact mul_nonneg ChenCore.twinConst_pos.le hprod
+  have hc : (0 : ℝ) ≤ CN N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2 := by
     have hN0 : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
     exact div_nonneg (mul_nonneg hC hN0) (sq_nonneg _)
+  have htheta : theta N = CN N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2 := by
+    unfold theta CN chenC
+    ring
+  rw [htheta]
   have hstep : S3winC N
       ≤ (10.436523 : ℝ)
         * (Real.exp (-Real.eulerMascheroniConstant)
             * Real.exp (-Real.eulerMascheroniConstant))
-        * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
+        * (CN N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
     calc S3winC N ≤ S3bound N D := hcert.sieve_le_integral
       _ = ((2 / Real.exp Real.eulerMascheroniConstant) * s3main D)
-            * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
+            * (CN N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
             unfold S3bound
             ring
       _ ≤ ((2 / Real.exp Real.eulerMascheroniConstant)
               * ((10.436523 : ℝ) * Real.exp (-Real.eulerMascheroniConstant) / 2))
-            * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
+            * (CN N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
             refine mul_le_mul_of_nonneg_right ?_ hc
             exact mul_le_mul_of_nonneg_left hcert.integral_le
               (by positivity : (0 : ℝ) ≤ 2 / Real.exp Real.eulerMascheroniConstant)
@@ -89,8 +102,8 @@ theorem s3_le_constant {N : ℕ} {D : IwaniecSieveData}
       ≤ (10.436523 : ℝ)
         * (Real.exp (-Real.eulerMascheroniConstant)
             * Real.exp (-Real.eulerMascheroniConstant))
-        * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := hstep
-    _ ≤ (10.436523 : ℝ) * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
+        * (CN N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := hstep
+    _ ≤ (10.436523 : ℝ) * (CN N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
         have h10 : (0 : ℝ) ≤ 10.436523 := by norm_num
         nlinarith [mul_nonneg (mul_nonneg h10 hc) le_rfl, hc, hsq]
 

@@ -31,22 +31,18 @@
 已有的定义 `S1of`、`S2of`、`S3winC` 上；S₄ … S₁₅ 本仓库没有定义（论文 §4 各自的展开式
 没有编码），只能作为抽象函数族 `ℕ → ℝ` 挂在结构参数上。
 
-## 一处必须知道的缺口（S₃ 的归一化因子）
+## 一处已修的缺口（S₃ 的归一化因子）——记下来，别重犯
 
-`S3NumericBridge.s3_le_constant` 证的是
+`S3NumericBridge.s3_le_constant` 现在证的是
 
-    S3winC N ≤ 10.436523 · (chenC N · N / (log N)²)
+    S3winC N ≤ 10.436523 · theta N      （= 论文口径 `10.436523 · C(N)N/(log N)²`）
 
-右端是 **`chenC` 口径**，缺 `ChenCore.twinConst`。换算成 `theta` 口径要乘 `1/twinConst ≈ 1.5146`：
-
-    S3winC N ≤ (10.436523 / ChenCore.twinConst) · theta N     （`s3_bound_in_theta_units`）
-
-而本节 `LiInputs.S3_le` 要的是**论文口径** `S3winC N ≤ 10.436523 · theta N`——严格更强。
-因为 S₃ 在 l31 组合里带负号（`−2S₃`），**上界只能越紧越好**，所以这条缺口不是"表述差异"，
-而是 B3 线真正还缺的那一截：`S3bound`（`S3BoundExpr.lean`）的定义应当以
-`ChenCore.twinConst * chenC N` 为局部密度（或等价地在 (16) 的常数里吸收 `C₂`）。
-本文件不改 `S3bound`（它是逐字对齐 `main.tex:399-405` 的转写层），只把差距写成
-可机检的 `s3_bound_in_theta_units`，并让 `LiInputs.S3_le` 保持论文口径。
+**早期版本漏掉了 `C(N)` 里的 `C₂` 因子**：`S3BoundExpr` 曾用 `chenC N = ∏(p−1)/(p−2)`
+（只是局部乘积）当 `C(N)`，于是 `S3bound` 比论文口径**高估** `1/C₂ ≈ 1.5146` 倍，
+`s3_le_constant` 只能给出 `S3winC N ≤ (10.436523/twinConst)·theta N`。
+这不是"口径可以挑"，是转写时掉了一个因子。现已修：`S3BoundExpr` 新增
+`CN N := ChenCore.twinConst * chenC N`，`S3bound` 用 `CN N`；`s3_le_constant` 的签名与
+`LiInputs.S3_le` **逐字相同**。`theta_eq_twinConst_mul_chenC` 保留（纯恒等式，仍可用于 `rw`）。
 -/
 import Conjectures.Goldbach.Li2026.External
 import Conjectures.Goldbach.Li2026.D12Bridge
@@ -63,19 +59,18 @@ theorem theta_eq_twinConst_mul_chenC (N : ℕ) :
   unfold theta chenC
   ring
 
-/-- 我们**实际证到的** S₃ 上界，换算成 `theta` 口径：常数多出 `1/twinConst ≈ 1.5146`。
-    这就是 B3 线还缺的那一截（见文件头「一处必须知道的缺口」）。 -/
+/-- `theta N` 用 `CN` 写出（`CN N = C₂·chenC N`）：`theta N = CN N · N/(log N)²`。 -/
+theorem theta_eq_CN_mul (N : ℕ) :
+    theta N = CN N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2 := by
+  unfold theta CN chenC
+  ring
+
+/-- 我们实际证到的 S₃ 上界，**就是论文口径**（`C₂` 已补进 `S3bound`）：
+    与 `LiInputs.S3_le` 逐字一致。 -/
 theorem s3_bound_in_theta_units {N : ℕ} {D : IwaniecSieveData}
     (hcert : S3Certificate N D) (hN : 1 ≤ N) :
-    S3winC N ≤ ((10.436523 : ℝ) / ChenCore.twinConst) * theta N := by
-  have hpos : (0 : ℝ) < ChenCore.twinConst := ChenCore.twinConst_pos
-  have h := s3_le_constant hcert hN
-  have hkey : ((10.436523 : ℝ) / ChenCore.twinConst) * theta N
-      = (10.436523 : ℝ) * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
-    rw [theta_eq_twinConst_mul_chenC]
-    field_simp
-  rw [hkey]
-  exact h
+    S3winC N ≤ (10.436523 : ℝ) * theta N :=
+  s3_le_constant hcert hN
 
 /-- **整条链剩下的全部输入**（十六个字段，一个不漏）。
 
@@ -94,9 +89,9 @@ structure LiInputs (S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 : ℕ → ℝ) : P
   `k = 12.3` 见 `main.tex:407`）。
   落点：`S3ExpansionCop.lean:266` 的 `S3winC`（窗口 `N^{1/11.49} ≤ p < N^{25/128}` 的 (15) 左端）。
   完成度：展开式已证（`S3winC_eq_expansion`）；`B3` 线（`B3Interface`/`B3Sieve`/`LinkPremises`/
-  `Numeric`）把筛计数压到 `S3Certificate` 的两条；**但归一化差 `ChenCore.twinConst`**
-  （见 `s3_bound_in_theta_units`），所以这条按论文口径**仍未证**。 -/
-  S3_le : ∀ᶠ N : ℕ in atTop, S3winC N ≤ (10436523 / 1000000) * theta N
+  `Numeric`）把筛计数压到 `S3Certificate` 的两条；归一化因子 `C₂` **已修正**
+  （`S3BoundExpr.CN`，2026-12-12），`s3_le_constant` 与这里的形状**逐字一致**。 -/
+  S3_le : ∀ᶠ N : ℕ in atTop, S3winC N ≤ (10.436523 : ℝ) * theta N
   /-- `(19) S₄ ≤ 3.311305 · C(N)N/(log N)²` —— `main.tex:485`（显示块 `main.tex:481-493`）。
   本仓库无 `S₄` 的定义（论文的展开式未编码），抽象给出。 -/
   S4_le : ∀ᶠ N : ℕ in atTop, S4 N ≤ (3311305 / 1000000) * theta N
@@ -145,9 +140,15 @@ theorem paperThmHonest_of_inputs {S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 : �
     with N h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 hcomb
   intro _
   have hc : (0 : ℝ) ≤ theta N := theta_nonneg N
+  -- `NumericEvaluations` 里 `S3` 那一项写的是 `10436523/1000000`，与 `S3_le` 的十进制字面量
+  -- `10.436523` 只差 `norm_num`；这里做一次等价切换，不新增任何假设。
+  have h3' : S3winC N ≤ (10436523 / 1000000 : ℝ) * theta N := by
+    have heq : (10.436523 : ℝ) = 10436523 / 1000000 := by norm_num
+    rw [← heq]
+    exact h3
   have hD := D12_ge_of_interface (S1of N) (S2of N) (S3winC N) (S4 N) (S5 N) (S6 N) (S7 N)
       (S8 N) (S9 N) (S10 N) (S11 N) (S12 N) (S13 N) (S14 N) (S15 N) ((D12 N : ℝ)) (theta N)
-      ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩
+      ⟨h1, h2, h3', h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩
       ⟨by linarith⟩ hc
   exact hD
 

@@ -1,6 +1,7 @@
 import Conjectures.Goldbach.Li2026.Buchstab
 import Conjectures.Goldbach.Li2026.HhTable
 import Conjectures.Goldbach.Li2026.LichtmanTheta
+import Conjectures.Goldbach.ChenProgressionsNThirtieth.Core
 
 /-!
 # Li 2026, equation (16): the numeric bound for `S₃` as an expression
@@ -11,8 +12,10 @@ import Conjectures.Goldbach.Li2026.LichtmanTheta
    · C(N) N / (log N)^2`,
 
 where `A` is the `k = 11.49` branch, `B_k` the general branch (each an `F`/`f`/`H`/`h`
-expression with inner integrals over `t₂, t₃`), and `C(N) = ∏_{l|N, l>2} (l-1)/(l-2)`
-(the constant `C₂` is absorbed into the numerical factor).  In this file the right-hand
+expression with inner integrals over `t₂, t₃`), and `C(N) = C₂ · ∏_{l|N, l>2} (l-1)/(l-2)`
+(`main.tex:106`).  **The factor `C₂ = 0.6601618…` is part of `C(N)`** — an earlier version of
+this file wrote only the product `∏(l-1)/(l-2)` and thereby overestimated `S3bound` by
+`1/C₂ ≈ 1.5146`; the definition `CN` below fixes this.  In this file the right-hand
 side is coded as a definition, `S3bound`, with
 
 * the **linear-sieve pair** `F`, `f` taken from a parameter `IwaniecSieveData`
@@ -40,7 +43,8 @@ and `(1+o(1))` is dropped (it is the `o(1)` of the estimate, not a factor).  Two
   sieve and the double sieve (research-level);
 * `s3main D ≤ 10.436523 · e^{-γ}/2` — a strict 2D/3D numerical integration (interval
   arithmetic + monotonicity; the paper says "by numerical calculations").  Our own
-  numerical check gives `10.4376 ± 0.001`, i.e. agreement to `0.01%`, not a strict
+  numerical check gives `10.4376 ± 0.001`, i.e. agreement to one part in ten thousand, not a
+  strict
   confirmation; see `times/goldbach/lab/s3-numeric-check.md` §6.
 -/
 
@@ -48,10 +52,17 @@ namespace Li2026
 
 open scoped intervalIntegral
 
-/-- `C(N) = ∏_{l | N, l > 2} (l - 1)/(l - 2)` (`main.tex:182`); the constant `C₂` is
-absorbed in the numerical factor of (16). -/
+/-- `C(N) = ∏_{l | N, l > 2} (l - 1)/(l - 2)` (`main.tex:182`), i.e. the local product
+alone; it does **not** contain the twin-prime constant `C₂`.  The full constant of (16) is
+`CN` below. -/
 noncomputable def chenC (N : ℕ) : ℝ :=
   ∏ l ∈ N.primeFactors.filter (fun l => 2 < l), ((l : ℝ) - 1) / ((l : ℝ) - 2)
+
+/-- `C(N) = C₂ · ∏_{l | N, l > 2} (l - 1)/(l - 2)` (`main.tex:106`), the constant in
+`theta N = C(N) N/(log N)^2` (`Li2026PaperImpliesFrozen.lean:49`); the factor
+`C₂ = ChenCore.twinConst` is essential (the numerical constant `10.436523` of (16) is
+stated *with* it). -/
+noncomputable def CN (N : ℕ) : ℝ := ChenCore.twinConst * chenC N
 
 /-- First branch of the `min` in (16) (`main.tex:400-401`), i.e. `k = 11.49`.
 `ϑ₁` is the explicit Lichtman function at `(t, 1/11.49, 1/11.49)`. -/
@@ -82,7 +93,8 @@ On the `k` range: the `sInf` shape follows the paper verbatim.  Numerically the 
 is *not* attained at the right end: with the explicit `theta3` the quantity
 `∫ B_k` increases only mildly in `k` (`10.43774` at `k = 11.49` … `10.49823` at
 `k = 500`), and the pointwise minimum over `k ∈ [11.49, 500]` integrates to
-`10.4376 ± 0.001`, against the paper's `10.436523` (agreement `0.01%`, our value slightly
+`10.4376 ± 0.001`, against the paper's `10.436523` (agreement to one part in ten thousand, our
+value slightly
 higher).  See `times/goldbach/lab/weakchen-encoding-map.md` §7-bis and
 `times/goldbach/lab/s3-numeric-check.md` §6. -/
 noncomputable def s3integrand (D : IwaniecSieveData) (t : ℝ) : ℝ :=
@@ -92,15 +104,20 @@ noncomputable def s3integrand (D : IwaniecSieveData) (t : ℝ) : ℝ :=
 noncomputable def s3main (D : IwaniecSieveData) : ℝ :=
   ∫ t in (1 / 11.49 : ℝ)..(25 / 128 : ℝ), s3integrand D t
 
-/-- **(16)** (`main.tex:399-405`), with the `(1+o(1))` dropped. -/
+/-- **(16)** (`main.tex:399-405`), with the `(1+o(1))` dropped.
+
+Note the constant: `10.436523` is the coefficient of `C(N) N/(log N)^2` with
+`C(N) = C₂ · ∏(l-1)/(l-2)`, **not** of `∏(l-1)/(l-2) · N/(log N)^2` (the difference is the
+factor `C₂ = 0.6601618…`). -/
 noncomputable def S3bound (N : ℕ) (D : IwaniecSieveData) : ℝ :=
   (2 / Real.exp Real.eulerMascheroniConstant) * s3main D
-    * (chenC N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2)
+    * (CN N * (N : ℝ) / (Real.log (N : ℝ)) ^ 2)
 
-/-- Structural lemma: `S3bound` has the shape `(2/e^γ) · ∫ min · (C(N)N/(log N)^2)`. -/
+/-- Structural lemma: `S3bound` has the shape `(2/e^γ) · ∫ min · (C(N)N/(log N)^2)`,
+where `C(N) = CN N = C₂ · ∏(l-1)/(l-2)`. -/
 theorem S3bound_eq (N : ℕ) (D : IwaniecSieveData) :
     S3bound N D
-      = (2 / Real.exp Real.eulerMascheroniConstant) * s3main D * chenC N
+      = (2 / Real.exp Real.eulerMascheroniConstant) * s3main D * CN N
         * ((N : ℝ) / (Real.log (N : ℝ)) ^ 2) := by
   unfold S3bound
   ring
