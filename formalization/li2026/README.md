@@ -1,6 +1,66 @@
-# `formalization/li2026/` — 22 个 Lean 文件的原样快照（2026-12-12）
+# `formalization/li2026/` — Li 2026 筛法层形式化（快照 2026-12-13）
 
-本目录是 2026-12-12 工作快照：把 **Li 2026**（*On Chen's theorem, Goldbach's conjecture and almost prime twins II*）§3–§4 的筛法层形式化到 Lean 4 / Mathlib 的全部文件，**原样拷贝，未改文件名、未改 import**。
+本目录是把 **Li 2026**（*On Chen's theorem, Goldbach's conjecture and almost prime twins II*）§3–§4 的筛法层形式化到 Lean 4 / Mathlib 的全部文件，**原样拷贝，未改文件名、未改 import**。
+
+**规模**：66 个文件 / 13,306 行 / 819,086 字节。
+**纪律**：全部 `sorry`-free；`#print axioms` 覆盖到的定理只依赖 `[propext, Classical.choice, Quot.sound]`；不用 `native_decide`、不用 `interval_cases` 猜点；数值一律写成整数分数（如 `12902021/1000000`）由 `norm_num`/`linarith` 收口。
+
+---
+
+## ⚠️ 最重要的一件事：S₁ 依赖 l21
+
+**S₁ 的最终结论不是无条件的。** 它的证明依赖论文引用的 **Lemma l21**（`main.tex:161-191`），即
+
+> 存在水平 `ϑ = 19101/32000 ≈ 0.5969` 的素数分布估计（模数每个素因子 `< N^{1/500}`，总模数到 `N^ϑ`），其常数来源是 **Kim–Sarnak 的 `θ = 7/32`**（特征值界 `θ ≤ 7/32`）。
+
+这个水平 **> 1/2**，因此**不能用 Bombieri–Vinogradov 替代**，也**不能在本仓库内证明**：它需要 Maass 形式 + Hecke 算子 + Kuznetsov 公式 + Deshouillers–Iwaniec 谱大筛 + Kim–Sarnak 的特征值界。这些在 Mathlib 与本题仓中**都不存在**（详见 `../../docs/l21-reproduction-feasibility.md`、`../../docs/l21-external-landscape.md`）。
+
+形式化里的落点是：
+
+| 文件 | 声明 | 含义 |
+|---|---|---|
+| `S1Parametric.lean` | `ApDistributionSum θ` | 分布水平 `θ` 的加权 AP 误差前提 |
+| `S1ParametricMain.lean` / `S1ParametricSum.lean` | `S1LowerBoundEv_of_param` 等 | 「有 `θ` 水平的输入 ⇒ S₁ 下界」 |
+| `ApDistributionOfBV.lean` | `apDistributionSum_of_bv (θ) (hθ : θ < 1/2)` | **无条件**，但只到 `θ < 1/2`（BV） |
+| `ApDistributionOfL21.lean` | `Li2026.L21Input`、`apDistributionSum_of_l21` | `θ = 19101/32000` 的具名输入（**不证**） |
+| `L21SmallModulus.lean` | `L21SmallInput`、`L21SignedInput` | 按论文 `main.tex:187-190` 口径重写的输入（求和限 `q \| P(N^{1/500})`） |
+
+所以本目录能对外声称的最强结论是：
+
+```
+L21Input ⇒ S1of N ≥ (12902021/1000000) · C(N)·N/(log N)²
+```
+
+以及（**无条件**、但常数更弱的那一档）：
+
+```
+θ < 1/2 ⇒ s1Constant θ · θ(N) ≤ S1of N      （s1Constant θ 随 θ 增大）
+```
+
+数值输入同理：论文 `main.tex:383` 的 `12.902021` 是一个**具名数值输入**（`S1PaperExpr.lean` 的 `S1NumericInput`），不是本仓库算出来的定理。我们的独立复算给出 `12.902225878`（比论文高 `2.05e-4`），脚本见仓库根 `numerics/s1_paper_expr.py`——**它只是候选值，不是证明**。
+
+---
+
+## S₁ 目前到哪一步（2026-12-13 00:40）
+
+已证（可核查）：
+
+| 环节 | 文件 | 关键声明 |
+|---|---|---|
+| 四段 Buchstab 展开 = 精确恒等式 | `S1S2ExpansionCop.lean` | `S_C_eq_expansion3`（末项 level 为 `s`）、`S1ofC_eq_expansion` |
+| (17) 四项表达式的符号层 | `S1PaperExpr.lean` | `S1paperT0/T1/T2/T3`、`S1paperBracket`、`S1paperExpr`、`theta_eq_CN_mul`、`thetaL21` |
+| 主项极限（无条件） | `S1MainTermAsymptotic.lean` | `tendsto_s1MainTerm_ratio : s1MainTerm N / theta N → 2·e^{−γ}·(1149/100) = 12.9023389` |
+| F/f 延迟方程的正确实例 | `BuchstabData.lean` | `buchstabData : IwaniecSieveData`（修掉旧结构里两个假字段） |
+| 装配 | `S1PaperExpr.lean` | `S1of_ge_paper : S1NumericInput → S1paperExpr N ≤ S1expC N → 12902021/1000000·theta N ≤ S1of N` |
+| 12.8 档数值件（手工路线） | `S1Measure.lean`、`S1BaseCert.lean`、`S1WCert.lean`、`S1FarCert.lean` | `s1T3_near_measure_le ≤ 27`、`F₁(4)/F₁(5)` 区间证书、`\|Aint − 0.1053729432\| ≤ 1e-8` |
+
+未证（明确列出）：
+
+1. **l21**（上面那一节）——本仓库不证，作为唯一外部输入；
+2. **数值输入 `12.902021`**——可证但未证：论文档需 `ε ≤ 3.5e-8`（≥3,000 行区间算术），12.8 档（`4·bracket₁ ≥ 3.2`，常数 12.8）需 300–450 行，已完成约 2/3；
+3. **Iwaniec well-factorable 筛的符号和装配**（`main.tex:371` 的第一步）——与 l21 一起构成「筛法步」，目前整体划入输入。
+
+---
 
 ## ⚠️ 这些文件不能在本仓库里直接编译
 
@@ -12,10 +72,10 @@ import Conjectures.Goldbach.Li2026.Setup
 
 这是**平台题仓**（`goldbach-work`）的模块路径，本仓库没有 `lakefile.toml`、也没有那棵 `Conjectures/` 树，因此 `lake env lean` 在这里会报 `unknown module prefix` / 找不到文件。
 
-**想编译**：把本目录的 45 个文件原样放进平台题仓
+**想编译**：把本目录的文件原样放进平台题仓
 
 ```
-goldbach-work/lean/Conjectures/Goldbach/Li2026/      ← 其中 44 个文件（Li2026/ 下同名）
+goldbach-work/lean/Conjectures/Goldbach/Li2026/      ← 其中 65 个文件（Li2026/ 下同名）
 goldbach-work/lean/Conjectures/Goldbach/             ← Li2026PaperImpliesFrozen.lean（顶层，import 路径不带 Li2026/）
 ```
 
@@ -25,59 +85,103 @@ goldbach-work/lean/Conjectures/Goldbach/             ← Li2026PaperImpliesFroze
 $env:Path = "$env:USERPROFILE\.elan\bin;C:\Program Files\Git\cmd;" + $env:Path
 $env:SSL_CERT_FILE = "<你的 cacert.pem>"
 lake env lean Conjectures\Goldbach\Li2026PaperImpliesFrozen.lean    # 顶层
-lake env lean Conjectures\Goldbach\Li2026\S3NumericBridge.lean      # 示例
+lake env lean Conjectures\Goldbach\Li2026\S1PaperExpr.lean          # S1 (17) 符号层
 ```
 
 工具链：`leanprover/lean4:v4.36.0`，Mathlib rev `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`（平台固定）。
 
 > 注意：`lake env lean` **只做类型检查、不写 `.olean`**。若你改过被 `import` 的文件，先加 `-o .lake/build/lib/lean/<模块路径>.olean -i .lake/build/lib/lean/<模块路径>.ilean` 重编上游，否则下游会读到陈旧 olean（本项目踩过两次）。
 
-## 性质
+---
 
-- **45 个文件 / 8,261 行 / 416,829 字节**（2026-12-12 15:30 按工作区重算；早先的「22 个文件 / 3564 行」是本层刚落地时的快照，已过时）。个别文件存在 CRLF/LF 归一化差异，不影响编译。
-- **全部 `sorry`-free**：源码里 `sorry` 一词只出现在注释/docstring 的「no `sorry`, no axioms」说明句中，没有一处 `sorry` tactic。
-- **无新公理**：`#print axioms` 覆盖到的全部定理只依赖 `[propext, Classical.choice, Quot.sound]`（没有 `sorryAx`、没有自定义 `axiom`）。
-- 数值一律写成整数分数（如 `12902021/1000000`），由 `norm_num`/`linarith` 收口；不用 `native_decide`、不用 `interval_cases` 猜点。
+## 文件一览（66 个）
 
-## 文件一览
+### 基础层
 
-「主定理」列是每份文件里最重要的那个声明；精确签名以源码为准。
+| 文件 | 行 | 内容 |
+|---|---:|---|
+| `Li2026PaperImpliesFrozen.lean` | 185 | `paper_implies_frozen (h : paperThm) : Frozen`；`theta`、`theta_unbounded` |
+| `D12Bridge.lean` | 124 | `D12_le_W_succ`；`honest_implies_frozen` |
+| `Setup.lean` | 97 | `PrimorialOdd`、`S`、`aSet`、`AD` |
+| `Thresholds.lean` | 99 | l31/l32 阈值链（`11.49 = 1149/100`、`1/2 − 3/11.49 = 183/766`） |
+| `Assembly.lean` | 123 | `combination_value = 7891266/1000000`（15 项合成）、`lower_aggregate` |
+| `Numeric.lean` | 56 | 数值工具 |
+| `HhTable.lean` | 138 | 论文 `main.tex:411-477` 的 `H`（28 段）/ `h`（30 段）分段表 |
 
-| 文件 | 行数 | sorry-free | 主定理 / 关键内容 |
-|---|---:|---|---|
-| `Li2026PaperImpliesFrozen.lean` | 213 | ✔ | `paper_implies_frozen (h : paperThm) : Frozen`；`theta_unbounded`；`theta_ge_twinConst_mul_div` |
-| `D12Bridge.lean` | 161 | ✔ | `D12_le_W_succ`（差一个 `N−p=1` 元素）；`honest_implies_frozen (paperThmHonest → Frozen)` |
-| `Setup.lean` | 138 | ✔ | `PrimorialOdd`、`S`、`aSet`、`AD`；`primorialOdd_dvd`、`S_anti_z`、`S_eq_sum` |
-| `Thresholds.lean` | 150 | ✔ | l31/l32 阈值链（`11.49 = 1149/100`、`1/2 − 3/11.49 = 183/766` 等）；`l31_regrouping` |
-| `Assembly.lean` | 147 | ✔ | `combination_value = 7891266/1000000`（15 项合成）、`lower_aggregate`、`upper_aggregate`、`assembly_four_D` |
-| `Buchstab.lean` | 241 | ✔ | `sifted`、`divA`、`S_succ`、`diff_card_eq`；`buchstabF`/`buchstabf`；`structure IwaniecSieveData` |
-| `BuchstabIdentity.lean` | 72 | ✔ | `S_eq_sub_sum_removed`（两层 Buchstab）、`removed_eq_S_R_filter`、`S_eq_three_level`（三层） |
-| `Interval.lean` | 96 | ✔ | `removed`、`S_N_step`、`S_N_eq_sum`（区间和迭代）、`S_R_eq_sum`、`natPow_lt_iff_rpow` |
-| `SieveReal.lean` | 210 | ✔ | `primorialOddR`、`S_N`、`S_R`、`S_R_eq_S_ceil`、`S_R_eq_sum_indicator` |
-| `Interface.lean` | 233 | ✔ | `NumericEvaluations`（15 个常数接口）、`L31Combination`、`S1of`/`S2of`/`S3of`、`numeric_evaluations_to_bounds` |
-| `External.lean` | 202 | ✔ | `Thm11Inputs`（17 字段）、`fourD_ge_of_inputs`、`D12_ge_of_interface` |
-| `S1S2Expansion.lean` | 169 | ✔ | (13)(14) 全素数口径：`S1of_allOdd_eq_expansion`、`S2of_allOdd_eq_expansion` |
-| `S1UpperChain.lean` | 176 | ✔ | 上界 `S1of_le_main_add_err : S1of N ≤ s1Main N + s1Err N`；通用桥 `S_R_le_S_C`；`S1LowerBound`（(17) 前提）；主项 = `#𝒜·∏(1−1/(q−1))`；16 条声明 |
-| `S2UpperChain.lean` | 106 | ✔ | 上界 `S2of_le_main_add_err : S2of N ≤ s2Main N + s2Err N`；`inv_pred_sub_inv`（`1/(q−1)−1/q=1/(q(q−1))`）；`S2LowerBound`（(18) 前提）；10 条声明 |
-| `S3Expansion.lean` | 215 | ✔ | (15) 全素数口径：`S3of_eq_expansion`（精确等式）、`S3of_le_expansion` |
-| `SieveCop.lean` | 128 | ✔ | `𝒫(N)` 筛集层：`primorialCop`、`siftedCop`、`S_C`；`siftedCop_succ_of_not_coprime`（与旧层唯一实质差别） |
-| `S1S2ExpansionCop.lean` | 261 | ✔ | (13)(14) `𝒫(N)` 口径：`S1ofC_eq_expansion`、`S2ofC_eq_expansion`；`S_C_eq_sub_sum`、`S_C_eq_expansion3` |
-| `S3ExpansionCop.lean` | 248 | ✔ | (15) `𝒫(N)` 口径：`S3sumC_eq_expansion`（`S₃ = LO − MID + HI`，`k ≥ 11.49` 为参数）、`S3ofC_eq_expansion` |
-| `S3BoundExpr.lean` | 101 | ✔ | (16) 表达式层：`LichtmanInput`、`chenC`、`branch1`、`branch2`、`s3integrand`、`s3main`、`S3bound`、`S3bound_eq` |
-| `S3NumericBridge.lean` | 110 | ✔ | `structure S3Certificate`、`s3_le_constant`（`S₃ ≤ 10.436523·c`，条件于 B3/B4）、`s3_weight_exceeds_final_constant` |
-| `S3Bound.lean` | 47 | ✔ | 平凡上界 `S_R_le_card`、`S3of_le_triv` |
-| `S3Selberg.lean` | 147 | ✔ | 调和和上界 `AD_card_le`、`sum_range_inv_eq_harmonic`、`S3of_le_harmonic` |
-| `Sieve.lean` | 152 | ✔ | `primorialOdd_succ_ite`、`dvd_primorialOdd_lt`、`card_le_S_add_sum`、`S2of_le_S1of` |
-| `HhTable.lean` | 154 | ✔ | 论文 `main.tex:411-477` 的 `H`（28 段）/ `h`（30 段）分段数值表 |
+### 筛法记号与展开
 
-**口径（2026-12-12 15:05）**：`S1of`/`S2of` 现在按论文 `main.tex:286` 的 `𝒫(N)` 口径（即 `S_C`，筛素数满足 `(p,N)=1`）；旧的「全奇素数」口径保留为 `S1of_allOdd`/`S2of_allOdd`，并有 `S1of_allOdd ≤ S1of`、`S2of_allOdd ≤ S2of`。
+| 文件 | 行 | 内容 |
+|---|---:|---|
+| `SieveReal.lean` | 169 | `primorialOddR`、`S_N`、`S_R`、`S_R_eq_S_ceil` |
+| `SieveCop.lean` | 97 | `𝒫(N)` 口径：`primorialCop`、`siftedCop`、`S_C` |
+| `Setup.lean` / `Interval.lean` | 97 / 80 | 基本集、区间和迭代 |
+| `S1S2Expansion.lean` | 149 | (13)(14) 全奇素数口径 |
+| `S1S2ExpansionCop.lean` | 231 | (13)(14) `𝒫(N)` 口径：`S_C_eq_expansion3`、`S1ofC_eq_expansion` |
+| `S3Expansion.lean` | 186 | (15) 全奇素数口径 |
+| `S3ExpansionCop.lean` | 265 | (15) `𝒫(N)` 口径：`S3sumC_eq_expansion` |
+| `Buchstab.lean` | 198 | `buchstabF`/`buchstabf`；`structure IwaniecSieveData`（已修正两个假字段） |
+| `BuchstabIdentity.lean` | 61 | 两层/三层 Buchstab 恒等式（旧口径） |
+| `BuchstabData.lean` | 132 | `buchstabData : IwaniecSieveData`（忠实实例） |
+| `BuchstabLower.lean` | 134 | 早期弱档 `f ≥ 0.231` 的雏形 |
+| `Interface.lean` | 193 | `NumericEvaluations`（15 常数）、`S1of`/`S2of`/`S3of` |
+| `Sieve.lean` | 126 | `S2of_le_S1of` 等 |
 
-## 与仓库其它快照的关系
+### 筛法上界与 S₃
 
-- 仓库根的 `Li2026/`（9 文件）是 2026-12-11 的**部分**快照（段 A 之后的早期版本），保留作历史。
-- 本目录是 2026-12-12 的**完整 22 文件**快照，**以本目录为准**。
-- 文档见 `../../docs/`：编码对齐表、状态总表、S₃ 数值体检报告。
+| 文件 | 行 | 内容 |
+|---|---:|---|
+| `S3BoundExpr.lean` | 158 | (16) 表达式层：`branch1`、`branch2`、`s3main`、`S3bound` |
+| `S3NumericBridge.lean` | 119 | `S3Certificate'`、`s3_le_constant'`（条件于 B3/B4） |
+| `Switching.lean` | 442 | S11 switching 唯一性（无条件） |
+| `B3Interface.lean` / `B3Final.lean` / `B3Sieve.lean` | 174 / 122 / 167 | B3 三段上界接口（**部分**：缺 2 维线性筛） |
+| `SegUpper.lean` / `EnvelopeSplit.lean` / `RemEnvelope.lean` | 142 / 261 / 157 | 余项包络与分段上界 |
+| `SelbergLambda.lean` / `SelbergLinear.lean` / `SelbergLink.lean` | 63 / 128 / 125 | Selberg 权路线 |
+
+### S₁（当前主线）
+
+| 文件 | 行 | 内容 |
+|---|---:|---|
+| `S1Parametric.lean` | 162 | `ApDistribution θ`、`ApDistributionSum θ`、`s1Constant θ`、`sieveRemainder θ` |
+| `S1ParametricMain.lean` | 178 | 参数化主链 |
+| `S1ParametricSum.lean` | 663 | 求和型前提的装配 |
+| `ApDistributionOfBV.lean` | 54 | `apDistributionSum_of_bv (θ < 1/2)`（**无条件**） |
+| `ApDistributionOfL21.lean` | 62 | `L21Input`（`θ = 19101/32000`，**输入**） |
+| `L21SmallModulus.lean` | 51 | `L21SmallInput`、`L21SignedInput`（论文原口径） |
+| `GRHInput.lean` | 520 | GRH ⇒ AP 误差 ⇒ `sqrt X log²` 信封 |
+| `S1UpperChain.lean` | 172 | `S1of_le_main_add_err`、`S1LowerBoundEv` |
+| `S1MainTermAsymptotic.lean` | 377 | `tendsto_s1MainTerm_ratio`（极限 `12.9023389`，无条件）、`bjsProductGap_false` |
+| `S1PaperExpr.lean` | 263 | (17) 四项：`S1paperT0..T3`、`S1paperBracket`、`S1of_ge_paper` |
+| `S1Measure.lean` | 358 | `s1T3_near_measure_le ≤ 27` 等测度界 |
+| `S1BaseCert.lean` | 697 | `Kint`/`Jint`、Padé 双侧界、`F₁(4)`/`F₁(5)` 区间证书 |
+| `S1WCert.lean` | 442 | `Ipow`/`Rm`/`Asint`、`\|Aint − 0.1053729432\| ≤ 1e-8` |
+| `S1FarCert.lean` | 248 | 远区 `F(7)`/`f(7)` 的数值基座 |
+| `S1BuchstabFCert.lean` | 1412 | `padlog_lower`（任意阶）、`j_lower2`、`buchstabf_one_six_ge_2802`（`0.2802 ≤ f 1 6` ⇒ 常数 12.878） |
+| `S1BjsAssembly.lean` | 134 | BJS 装配（**已弃用**，前提亏常数；见 `lab/blockers.md` B-S1-1） |
+| `S1SmallPrimeSplit.lean` | 205 | 小素数分离版（`s = 2` ⇒ 结论空真，**不可对外引用**） |
+| `S1SplitRemainderBound.lean` | 206 | `riRemX` 的分裂版余项界 |
+| `SieveLowerBridge.lean` | 52 | `S_C` 与 `sieveCount` 口径桥 |
+| `SieveLowerInstantiation.lean` | 161 | BJS 下界的实例化（早期路线） |
+| `SieveDensity.lean` | 304 | 筛密度层：`nuCop`、`sieveDensity`、`siftedSum_le_density_bound` |
+
+### S₂ / 其它
+
+| 文件 | 行 | 内容 |
+|---|---:|---|
+| `S2UpperChain.lean` | 109 | `S2of_le_main_add_err`、`S2LowerBoundEv` |
+| `S2LowerInstantiation.lean` | 81 | BJS 下界（S₂ 版） |
+| `MainChain.lean` | 133 | `LiInputs`（16 字段，全 `∀ᶠ`）、`paperThmHonest_of_inputs` |
+| `Reduction.lean` | 204 | `AllPremises`（7 条前提）⇒ `paperThmHonest` |
+| `External.lean` / `LinkPremises.lean` / `AnalyticEnvelope.lean` / `MomentBound.lean` / `ErrSum.lean` | 175 / 176 / 181 / 228 / 88 | 论文 §4 外部输入与余项 |
+| `RemOnly.lean` | 51 | 只留余项的最小前提 |
+| `LichtmanTheta.lean` | 88 | Lichtman `ϑ₁` 的显式公式（`mu1 = 25/128`） |
+
+---
 
 ## 诚实声明
 
-这些文件证明的是「论文的 §4 组装与 §3 的展开恒等式」，**不是李论文本身**。论文的三条筛法输入（`S₁ ≥ 12.902021`、`S₂ ≥ 6.533916`、`S₃ ≤ 10.436523`，依赖 `l21`/`l22` 的分布水平、Iwaniec 线性筛与 Chen 双筛）仍是**显式假设**，主结论因此是条件式 `paperThm(Honest) → Frozen`。详见 `../../docs/STATUS-weakchen-20261212.md`。
+- 本目录证明的是「论文 §4 的组装 + §3 的展开恒等式 + S₁ 的符号层与部分数值件」，**不是李论文本身**。
+- 论文的三条筛法输入 `S₁ ≥ 12.902021`、`S₂ ≥ 6.533916`、`S₃ ≤ 10.436523` 中：**S₁ 依赖 l21（Kim–Sarnak）且数值输入未证；S₂ 同依赖 l21 且未开工；S₃ 依赖 l21 + Chen 双筛 + Wu 2008 的 `H/h` 表 + 四层 `min` 的数值，仓库只有部分闭包**。
+- 因此主结论是条件式 `paperThmHonest → Frozen`。
+- 数值候选值由 `numerics/s1_paper_expr.py` 复现（`12.902225878`，比论文 `12.902021` 高 `2.05e-4`），**脚本只是候选值，不是证明**。
+
+相关文档：`../../docs/l21-reproduction-feasibility.md`、`../../docs/l21-external-landscape.md`、`../../docs/S1-STATUS-20261213.md`、`../../docs/STATUS-weakchen-20261212.md`。

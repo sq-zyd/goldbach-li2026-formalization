@@ -72,7 +72,29 @@ explicit functions.  (S3's `S3bound` keeps the structure as a hypothesis, exactl
 2. `S1expC N ≥ S1paperExpr N`: paper `main.tex:371` ("By Lemma l21, Iwaniec's linear sieve
    method and arguments in … we have") — named input `S1PaperSieveLower`.
 3. `S1paperExpr N ≥ 12.902021 · C(N) N/(log N)^2`: paper `main.tex:383` ("By numerical
-   calculations") and `main.tex:385` — named input `S1PaperInput`.
+   calculations") and `main.tex:385` — named input `S1NumericInput`.
+
+## External inputs of this chain, stated honestly
+
+The paper derives (17) from two ingredients that this development does **not** formalize,
+and both are carried as named inputs:
+
+1. **the sieve step** `main.tex:371` — "By Lemma l21, Iwaniec's linear sieve method and
+   arguments in [Lichtman], [Lichtman3] and [LRB1733] we have".  Its distributional content
+   (`l21`, level `19101/32000`) is the named input `Li2026.L21SmallModulus.L21SmallInput`;
+   Iwaniec's linear sieve together with the Buchstab switching discussed in
+   `S1PaperExpr`'s sibling files is not formalized here.  Wired in as
+   `S1PaperSieveLower`.
+2. **the numerical evaluation** `main.tex:383` — "By numerical calculations", giving
+   `12.902021` in `main.tex:385`.  We do not formalize interval arithmetic for the four
+   integrals of (17), so this number is the named input `S1NumericInput`.  It is a
+   `structure`, so the numerical claim is visible at every use site, and its `docstring`
+   records where the number comes from.
+
+Everything else in (17) *is* proved: the four--term Buchstab expansion (`S1of_eq_S1expC`,
+from `S1S2ExpansionCop.lean:243`), the identification of `F`, `f` with the delay--equation
+solutions `BuchstabSwitching.buchstabF/buchstabf cBuchstab`, the outer factor `2e^{-γ}`, and
+the constant `12902021/1000000 = 12.902021` as an exact rational (never a float).
 -/
 
 namespace Li2026
@@ -230,12 +252,58 @@ namely (17) below holds.  Stated as `S1expC ≥ S1paperExpr`. -/
 def S1PaperSieveLower : Prop :=
   ∀ᶠ N : ℕ in Filter.atTop, S1paperExpr N ≤ S1expC N
 
-/-- **Named input 3 (numerical part of (17)).**  `main.tex:383` "By numerical
-calculations" together with `main.tex:385`: `S₁ ≥ 12.902021 · C(N) N/(log N)^2`.
-The constant is the exact rational `12902021/1000000 = 12.902021` (the same rational as
-the field `S1_ge` of `Interface.NumericEvaluations`), never a float. -/
+/-- The numerical part of (17), in the eventual form consumed by the chain:
+`S1paperExpr N ≥ 12.902021 · theta N` eventually.  This is the same input as
+`S1NumericInput` (see `S1PaperInput_of_numeric`), which additionally displays the number
+`12902021/1000000` at the definition site.  The constant is the exact rational
+`12902021/1000000 = 12.902021` (the same rational as the field `S1_ge` of
+`Interface.NumericEvaluations`), never a float. -/
 def S1PaperInput : Prop :=
   ∀ᶠ N : ℕ in Filter.atTop, (12902021 / 1000000 : ℝ) * theta N ≤ S1paperExpr N
+
+/-- **Named input 4: the numerical evaluation of the bracket of (17).**
+
+`main.tex:383` says only "By numerical calculations", and `main.tex:385` concludes
+`S₁ ≥ 12.902021 · C(N) N/(log N)^2`.  The numerical content of those two sentences is
+exactly `S1paperBracket ≥ 12902021/1000000`.
+
+Status: **external input, not a theorem** — the same status as
+`Li2026.L21SmallModulus.L21SmallInput`.  The paper evaluates the four integrals of (17)
+numerically and does not prove the number; this development does not formalize interval
+arithmetic for them either, so the number is a hypothesis of the chain.  Offline evaluation
+gives `S1paperBracket ≈ 12.902225878` (documented in `lab/s1-numeric-feasibility.md`), so
+this input carries about `2.0e-4` of slack.
+
+Normalization: with the `c = 1` functions `F₁ = F/c`, `f₁ = f/c` (`c = 2e^γ`) the same claim
+reads `4 · bracket₁ ≥ 12.902021`; this file keeps the paper's `c = 2e^γ` normalization, in
+which the factor `4` is absorbed into `S1paperBracket` and the claim is the field below. -/
+structure S1NumericInput : Prop where
+  /-- The bracket of (17) is at least the constant of `main.tex:385`,
+  `12902021/1000000 = 12.902021`. -/
+  bracket_ge : (12902021 / 1000000 : ℝ) ≤ S1paperBracket
+
+/-- The numerical input in the eventual form consumed by the chain. -/
+theorem S1PaperInput_of_numeric (h : S1NumericInput) : S1PaperInput := by
+  refine Filter.Eventually.of_forall (fun N => ?_)
+  unfold S1paperExpr
+  exact mul_le_mul_of_nonneg_right h.bracket_ge (theta_nonneg N)
+
+/-- **(17)–(18) at a single `N`**: the four--term expansion (proved, `S1of_eq_S1expC`), the
+sieve step (`main.tex:371`, named input, whose distributional content is `l21`) and the
+numerical evaluation (`main.tex:383`, named input) give
+`12.902021 · C(N) N/(log N)^2 ≤ S₁`.
+
+This is the paper's `S₁` lower bound with both of its unformalized ingredients exposed as
+hypotheses, so the conclusion can be audited against `main.tex:385` verbatim. -/
+theorem S1of_ge_paper (hNum : S1NumericInput) {N : ℕ}
+    (hSieveN : S1paperExpr N ≤ S1expC N) (hN : 1 ≤ N) :
+    (12902021 / 1000000 : ℝ) * theta N ≤ S1of N := by
+  have h1 : (12902021 / 1000000 : ℝ) * theta N ≤ S1paperExpr N :=
+    mul_le_mul_of_nonneg_right hNum.bracket_ge (theta_nonneg N)
+  have h2 : S1of N = S1expC N := S1of_eq_S1expC N hN
+  calc (12902021 / 1000000 : ℝ) * theta N ≤ S1paperExpr N := h1
+    _ ≤ S1expC N := hSieveN
+    _ = S1of N := h2.symm
 
 /-- **(17)**, assembled: the four--term expansion (proved) plus the two named inputs give
 the paper's `S₁` lower bound. -/
@@ -247,5 +315,11 @@ theorem S1LowerBoundEv_of_paper
   calc (12902021 / 1000000 : ℝ) * theta N ≤ S1paperExpr N := h2
     _ ≤ S1expC N := h1
     _ = S1of N := hEq.symm
+
+/-- **(17)–(18) eventually**: `S1LowerBoundEv` from the numerical input
+(`main.tex:383-385`) and the sieve step (`main.tex:371`). -/
+theorem S1LowerBoundEv_of_numeric (hNum : S1NumericInput)
+    (hSieve : S1PaperSieveLower) : S1LowerBoundEv :=
+  S1LowerBoundEv_of_paper hSieve (S1PaperInput_of_numeric hNum)
 
 end Li2026
