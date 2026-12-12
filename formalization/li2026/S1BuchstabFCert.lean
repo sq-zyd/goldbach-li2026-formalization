@@ -95,10 +95,11 @@
 
 * 段 `[3,4]`（`c = 2`）：`seg34_pointwise` + `seg34_G_eq` + `seg34_integrable` +
   `seg34_integral_eq` + `seg34_lower`：`∫_3^4 J(t−1)/t dt ≥ 0.01485`（真值 0.0148863）；
-* 段 `[4,5]`（`c = 3`，`Kc = log(3/2) ≥ 0.4054650`）：`seg45_*`：`≥ 0.059683`（真值 0.0596892）；
+* 段 `[4,5]`（`c = 3`，`Kc = log(3/2) ≥ 0.4054650`）：`seg45_*`：`≥ 0.059683`（真值 0.0598774）；
 * `inter_35_lower`：两段合计 `≥ 0.07453`（真值 0.0747638）；
 * `buchstabf_one_six_ge_2802`：`(0.2802 : ℝ) ≤ buchstabf 1 6`，
-  对应 S₁ 常数 `2 e^{−γ}·(1149/100)·0.2802 = 12.878`（论文 12.902021 需要 `s = 6.858` 那一档）。
+  对应 S₁ 常数 `45.96 · 0.2802 = 12.878`（`45.96 = 4 · 1149/100`，见 `two_exp_neg_gamma_mul_eq`；
+  论文 12.902021 需要 `s = 6.858` 那一档）。
 
 截断差记录：`j_lower2` 在 `w ≥ 4.5` 处比真值低约 0.26%；把 `n` 从 2 升到 3/4
 （`padlog_lower_pos` 已参数化）可把差缩到 1e-4 量级。本文件按 `n = 2` 收尾，
@@ -1059,6 +1060,132 @@ theorem j_lower2 (w : ℝ) (hw : 2 ≤ w) :
     ring
   linarith [hmono, hval]
 
+/-! ## `j_lower3`：把 `log` 的三次项也积进去（工具件）
+
+`padlog_lower_pos 3` 在 `v = w` 处给 `log w ≥ 2(u + u³/3 + u⁵/5)`，`u = (w−1)/(w+1)`。
+在 `J(w) = ∫_2^w log(u−1)/u du` 里代入 `v = u−1`，被积函数的下界是
+
+`(46/15)/u − 12/u² + 24/u³ − 112/(3u⁴) + 32/u⁵ − 64/(5u⁶)`，
+
+原函数 `jSharpPrim3 u = (46/15)log u + 12/u − 12/u² + 112/(9u³) − 8/u⁴ + 64/(25u⁵)`，
+于是
+
+`j_lower3 : J(w) ≥ (46/15)log(w/2) + 12/w − 12/w² + 112/(9w³) − 8/w⁴ + 64/(25w⁵) − 1861/450`。
+
+数值（Python 双方法，`scipy.quad` + 20 万点 Simpson，差 < 1e-14）：
+`∫_3^4 ≥ 0.0148855951`、`∫_4^5 ≥ 0.0598559215`、合计 `≥ 0.0747415167`；
+把本件接进分段证书可把 `f₁(6)` 抬到约 `0.2806965`，但 `0.2806` 已由 `j_lower2`
+的 `inter_35_lower` 达到，故此处只登记工具件、不重证分段。 -/
+
+/-- `j_lower3` 的原函数。 -/
+noncomputable def jSharpPrim3 (u : ℝ) : ℝ :=
+  (46 / 15) * Real.log u + 12 * u⁻¹ + (-12 : ℝ) * (u ^ 2)⁻¹ + (112 / 9 : ℝ) * (u ^ 3)⁻¹ +
+    (-8 : ℝ) * (u ^ 4)⁻¹ + (64 / 25 : ℝ) * (u ^ 5)⁻¹
+
+/-- `jSharpPrim3` 的导数。 -/
+theorem jSharpPrim3_hasDerivAt {u : ℝ} (hu : 0 < u) :
+    HasDerivAt jSharpPrim3
+      ((46 / 15) / u - 12 / u ^ 2 + 24 / u ^ 3 - 112 / (3 * u ^ 4) + 32 / u ^ 5 -
+        64 / (5 * u ^ 6)) u := by
+  have h1 := (Real.hasDerivAt_log (ne_of_gt hu)).const_mul (46 / 15)
+  have h2 := (hasDerivAt_inv (ne_of_gt hu)).const_mul 12
+  have h3 := ((hasDerivAt_pow 2 u).inv (pow_ne_zero 2 (ne_of_gt hu))).const_mul (-12)
+  have h4 := ((hasDerivAt_pow 3 u).inv (pow_ne_zero 3 (ne_of_gt hu))).const_mul (112 / 9)
+  have h5 := ((hasDerivAt_pow 4 u).inv (pow_ne_zero 4 (ne_of_gt hu))).const_mul (-8)
+  have h6 := ((hasDerivAt_pow 5 u).inv (pow_ne_zero 5 (ne_of_gt hu))).const_mul (64 / 25)
+  have hs := (((((h1.add h2).add h3).add h4).add h5).add h6)
+  convert hs using 1
+  · funext y
+    simp only [jSharpPrim3, Pi.add_apply, Pi.inv_apply]
+  · field_simp <;> norm_num <;> ring
+
+/-- `jSharpPrim3` 的导数在 `[2,w]` 上连续。 -/
+theorem jSharpPrim3_continuousOn {w : ℝ} (hw : 2 ≤ w) :
+    ContinuousOn
+      (fun u : ℝ => (46 / 15) / u - 12 / u ^ 2 + 24 / u ^ 3 - 112 / (3 * u ^ 4) +
+        32 / u ^ 5 - 64 / (5 * u ^ 6))
+      (Set.uIcc (2 : ℝ) w) := by
+  have hge : ∀ u ∈ Set.uIcc (2 : ℝ) w, (2 : ℝ) ≤ u := by
+    intro u hu
+    rw [Set.uIcc_of_le hw] at hu
+    exact hu.1
+  have hnz : ∀ u ∈ Set.uIcc (2 : ℝ) w, u ≠ 0 := fun u hu => by
+    have h := hge u hu
+    linarith
+  have hA : ContinuousOn (fun u : ℝ => (46 / 15) / u) (Set.uIcc (2 : ℝ) w) :=
+    continuousOn_const.div continuousOn_id hnz
+  have hB : ContinuousOn (fun u : ℝ => 12 / u ^ 2) (Set.uIcc (2 : ℝ) w) :=
+    continuousOn_const.div (continuousOn_id.pow 2) (fun u hu => pow_ne_zero 2 (hnz u hu))
+  have hC : ContinuousOn (fun u : ℝ => 24 / u ^ 3) (Set.uIcc (2 : ℝ) w) :=
+    continuousOn_const.div (continuousOn_id.pow 3) (fun u hu => pow_ne_zero 3 (hnz u hu))
+  have hD : ContinuousOn (fun u : ℝ => 112 / (3 * u ^ 4)) (Set.uIcc (2 : ℝ) w) :=
+    continuousOn_const.div (continuousOn_const.mul (continuousOn_id.pow 4))
+      (fun u hu => by
+        have h := hnz u hu
+        exact mul_ne_zero (show (3 : ℝ) ≠ 0 by norm_num) (pow_ne_zero 4 h))
+  have hE : ContinuousOn (fun u : ℝ => 32 / u ^ 5) (Set.uIcc (2 : ℝ) w) :=
+    continuousOn_const.div (continuousOn_id.pow 5) (fun u hu => pow_ne_zero 5 (hnz u hu))
+  have hF : ContinuousOn (fun u : ℝ => 64 / (5 * u ^ 6)) (Set.uIcc (2 : ℝ) w) :=
+    continuousOn_const.div (continuousOn_const.mul (continuousOn_id.pow 6))
+      (fun u hu => by
+        have h := hnz u hu
+        exact mul_ne_zero (show (5 : ℝ) ≠ 0 by norm_num) (pow_ne_zero 6 h))
+  exact (((((hA.sub hB).add hC).sub hD).add hE).sub hF)
+
+/-- `J` 的三阶下界（`j_lower3`）。 -/
+theorem j_lower3 (w : ℝ) (hw : 2 ≤ w) :
+    (46 / 15) * Real.log (w / 2) + 12 / w - 12 / w ^ 2 + 112 / (9 * w ^ 3) - 8 / w ^ 4 +
+        64 / (25 * w ^ 5) - 1861 / 450 ≤
+      ∫ u in (2 : ℝ)..w, Real.log (u - 1) / u := by
+  have hw0 : (0 : ℝ) < w := by linarith
+  have hpt : ∀ u ∈ Set.Ioo (2 : ℝ) w,
+      (46 / 15) / u - 12 / u ^ 2 + 24 / u ^ 3 - 112 / (3 * u ^ 4) + 32 / u ^ 5 -
+        64 / (5 * u ^ 6) ≤ Real.log (u - 1) / u := by
+    intro u hu
+    have hu0 : (0 : ℝ) < u := by linarith [hu.1]
+    have hv : (1 : ℝ) ≤ u - 1 := by linarith [hu.1]
+    have hpad := padlog_lower_pos 3 (v := u - 1) hv
+    have hpad' :
+        2 * ((u - 1 - 1) / (u - 1 + 1) + ((u - 1 - 1) / (u - 1 + 1)) ^ 3 / 3 +
+          ((u - 1 - 1) / (u - 1 + 1)) ^ 5 / 5) ≤ Real.log (u - 1) := by
+      have hpad2 := hpad
+      norm_num [Finset.sum_range_succ] at hpad2
+      simpa using hpad2
+    have hdiv := div_le_div_of_nonneg_right hpad' (le_of_lt hu0)
+    have hid :
+        2 * ((u - 1 - 1) / (u - 1 + 1) + ((u - 1 - 1) / (u - 1 + 1)) ^ 3 / 3 +
+          ((u - 1 - 1) / (u - 1 + 1)) ^ 5 / 5) / u =
+          (46 / 15) / u - 12 / u ^ 2 + 24 / u ^ 3 - 112 / (3 * u ^ 4) + 32 / u ^ 5 -
+            64 / (5 * u ^ 6) := by
+      field_simp [ne_of_gt hu0]
+      ring
+    rw [hid] at hdiv
+    exact hdiv
+  have hmono := intervalIntegral.integral_mono_on_of_le_Ioo (μ := MeasureTheory.volume) hw
+    (jSharpPrim3_continuousOn hw).intervalIntegrable
+    (log_shift_div_continuousOn hw).intervalIntegrable
+    (fun u hu => hpt u hu)
+  have hderiv : ∀ u ∈ Set.uIcc (2 : ℝ) w,
+      HasDerivAt jSharpPrim3
+        ((46 / 15) / u - 12 / u ^ 2 + 24 / u ^ 3 - 112 / (3 * u ^ 4) + 32 / u ^ 5 -
+          64 / (5 * u ^ 6)) u := by
+    intro u hu
+    rw [Set.uIcc_of_le hw] at hu
+    exact jSharpPrim3_hasDerivAt (by linarith [hu.1] : (0 : ℝ) < u)
+  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
+    (jSharpPrim3_continuousOn hw).intervalIntegrable
+  rw [hFTC] at hmono
+  have hval : jSharpPrim3 w - jSharpPrim3 2 =
+      (46 / 15) * Real.log (w / 2) + 12 / w - 12 / w ^ 2 + 112 / (9 * w ^ 3) - 8 / w ^ 4 +
+        64 / (25 * w ^ 5) - 1861 / 450 := by
+    have hl : Real.log (w / 2) = Real.log w - Real.log 2 :=
+      Real.log_div (ne_of_gt hw0) (by norm_num : (2 : ℝ) ≠ 0)
+    rw [hl]
+    simp only [jSharpPrim3]
+    field_simp [ne_of_gt hw0]
+    ring
+  linarith [hmono, hval]
+
 /-- `log (4/3) ≤ 0.2876821`（`padlog_upper_pos 8`，比值 `1/7`）。 -/
 theorem log_four_thirds_lt : Real.log ((4 : ℝ) / 3) ≤ (0.2876821 : ℝ) := by
   have h := padlog_upper_pos 8 (v := (4 : ℝ) / 3) (by norm_num)
@@ -1458,7 +1585,7 @@ theorem seg45_integral_eq :
   simp only [seg45Prim]
   try norm_num
 
-/-- 段 `[4,5]`：`∫_4^5 J(t−1)/t dt ≥ 0.059683`（真值 0.0596892）。 -/
+/-- 段 `[4,5]`：`∫_4^5 J(t−1)/t dt ≥ 0.059683`（真值 0.0598774）。 -/
 theorem seg45_lower :
     (0.059683 : ℝ) ≤ ∫ t in (4 : ℝ)..5, (1 / t) * ∫ u in (2 : ℝ)..(t - 1), Real.log (u - 1) / u := by
   have hmono := intervalIntegral.integral_mono_on_of_le_Ioo (μ := MeasureTheory.volume)
@@ -1499,6 +1626,21 @@ theorem inter_35_lower :
 
 /-- `f₁(6) ≥ 0.2802`（对应 S₁ 常数 `2 e^{−γ}·(1149/100)·0.2802 = 12.878`）。 -/
 theorem buchstabf_one_six_ge_2802 : (0.2802 : ℝ) ≤ buchstabf 1 6 := by
+  have h := buchstabf_eq_on_4_6 (1 : ℝ) (by norm_num : (4 : ℝ) ≤ 6) (le_refl 6)
+  have h6 : (6 : ℝ) - 1 = 5 := by norm_num
+  simp only [h6] at h
+  rw [h]
+  have hI := inter_35_lower
+  have hlog : (1.6094375 : ℝ) ≤ Real.log 5 := log_five_gt_pade
+  nlinarith [hI, hlog]
+
+/-- `f₁(6) ≥ 0.2806`（对应 S₁ 常数 `45.96 · 0.2806 = 12.89638`）。
+
+这是把 `buchstabf_one_six_ge_2802` 抬一档的版本。关键观察：
+`0.2806` 只要求 `∫_3^5 ≥ 6·0.2806 − log 5 = 0.0741621`，而现有的
+`inter_35_lower`（`≥ 0.07453`，`j_lower2` 机器）已经超过它，余量 `≈ 3.7e-4`，
+因此**不需要**新的 `j_lower3` 与重证分段即可直接闭环。 -/
+theorem buchstabf_one_six_ge_2806 : (0.2806 : ℝ) ≤ buchstabf 1 6 := by
   have h := buchstabf_eq_on_4_6 (1 : ℝ) (by norm_num : (4 : ℝ) ≤ 6) (le_refl 6)
   have h6 : (6 : ℝ) - 1 = 5 := by norm_num
   simp only [h6] at h
