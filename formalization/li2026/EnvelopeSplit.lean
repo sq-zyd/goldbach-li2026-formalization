@@ -150,25 +150,142 @@ theorem final_le {N : ℕ} {ε L a : ℝ} (hN : 0 < N) (ha : a = (N : ℝ) ^ (1 
     field_simp
   rw [h1, ← hB]
   exact div_le_div_of_nonneg_right hA hL2.le
-/-! ## 5. 未完成部分（卡点记录，2026-12-12 第 59 步续二）
+/-! ## 5. ⑧ 误差项下界（抽象 `a = N^{1/4}`，rpow 原子挡在陈述之外） -/
 
-⑧ `err_term_ge`：`ε N^{3/4}/L² ≤ errTerm N ε p`（`p ≤ N^{1/4}`）。
-按「不 `rw [errTerm]`、改用 `show`」的写法，`show` 之后的目标是
+theorem a_fourth_eq {N : ℕ} {a : ℝ} (hN : 0 < N) (ha : a = (N : ℝ) ^ (1 / 4 : ℝ)) :
+    a * a * a * a = (N : ℝ) := by
+  subst ha
+  have h2 : (N : ℝ) ^ (1 / 4 : ℝ) * (N : ℝ) ^ (1 / 4 : ℝ) = (N : ℝ) ^ (1 / 2 : ℝ) := by
+    rw [← Real.rpow_add (show (0 : ℝ) < (N : ℝ) by exact_mod_cast hN)]
+    norm_num
+  have h3 : (N : ℝ) ^ (1 / 2 : ℝ) * (N : ℝ) ^ (1 / 2 : ℝ) = (N : ℝ) ^ (1 : ℝ) := by
+    rw [← Real.rpow_add (show (0 : ℝ) < (N : ℝ) by exact_mod_cast hN)]
+    norm_num
+  calc (N : ℝ) ^ (1 / 4 : ℝ) * (N : ℝ) ^ (1 / 4 : ℝ) * (N : ℝ) ^ (1 / 4 : ℝ)
+        * (N : ℝ) ^ (1 / 4 : ℝ)
+      = ((N : ℝ) ^ (1 / 4 : ℝ) * (N : ℝ) ^ (1 / 4 : ℝ))
+          * ((N : ℝ) ^ (1 / 4 : ℝ) * (N : ℝ) ^ (1 / 4 : ℝ)) := by ring
+    _ = (N : ℝ) ^ (1 / 2 : ℝ) * (N : ℝ) ^ (1 / 2 : ℝ) := by rw [h2]
+    _ = (N : ℝ) := by rw [h3, Real.rpow_one]
 
-    ε * (↑N ^ (3 / 4)) / Real.log ↑N ^ 2 ≤ ε * (↑N / ↑p / Real.log ↑N ^ 2)
+theorem final_le_a {ε L a : ℝ} (_hε : 0 ≤ ε) (hL0 : 0 < L) (h512 : 512 * L ^ 6 ≤ ε * a) :
+    512 * (a * a) * L ^ 4 ≤ ε * (a * (a * a)) / L ^ 2 := by
+  have hL2 : (0 : ℝ) < L ^ 2 := by positivity
+  have h1 : 512 * L ^ 4 ≤ ε * a / L ^ 2 := by
+    rw [le_div_iff₀ hL2]
+    nlinarith [h512]
+  have h2 : 512 * (a * a) * L ^ 4 ≤ (ε * a / L ^ 2) * (a * a) := by
+    have h2' := mul_le_mul_of_nonneg_right h1 (mul_self_nonneg a)
+    calc 512 * (a * a) * L ^ 4 = 512 * L ^ 4 * (a * a) := by ring
+      _ ≤ (ε * a / L ^ 2) * (a * a) := h2'
+  have h3 : (ε * a / L ^ 2) * (a * a) = ε * (a * (a * a)) / L ^ 2 := by
+    ring
+  linarith [h2, h3]
 
-之后 `rw [rpow_three_quarter]` 再做一次 `div_le_div_of_nonneg_right` +
-`mul_le_mul_of_nonneg_left`，仍然报
+/-- ⑧：`a = N^{1/4}`、`a⁴ = N`、`p ≤ a` 时，`ε·a³/L²` 落在 `errTerm` 之下。
+陈述里不出现任何 `Real.rpow` 原子。 -/
+theorem err_term_ge {N p : ℕ} {ε a : ℝ} (hε : 0 < ε) (hN : 4 ≤ N) (hp : 1 ≤ p)
+    (hp2 : (p : ℝ) ≤ a) (h4 : a * a * a * a = (N : ℝ)) :
+    ε * (a * (a * a)) / (Real.log (N : ℝ)) ^ 2 ≤ errTerm N ε p := by
+  show ε * (a * (a * a)) / (Real.log (N : ℝ)) ^ 2
+      ≤ ε * ((N : ℝ) / (p : ℝ) / (Real.log (N : ℝ)) ^ 2)
+  have hN0 : (0 : ℝ) < (N : ℝ) := by
+    have h : (0 : ℕ) < N := by omega
+    exact_mod_cast h
+  have hp0 : (0 : ℝ) < (p : ℝ) := by
+    have h : (0 : ℕ) < p := by omega
+    exact_mod_cast h
+  have ha0 : (0 : ℝ) < a := lt_of_lt_of_le hp0 hp2
+  have hL : 0 < Real.log (N : ℝ) := Real.log_pos (by
+    have h : (1 : ℕ) < N := by omega
+    exact_mod_cast h)
+  have hL2 : (0 : ℝ) < (Real.log (N : ℝ)) ^ 2 := by positivity
+  have ha3 : a * (a * a) ≤ (N : ℝ) / (p : ℝ) := by
+    rw [le_div_iff₀ hp0]
+    have hpa : (p : ℝ) * (a * (a * a)) ≤ a * (a * (a * a)) :=
+      mul_le_mul_of_nonneg_right hp2 (by positivity)
+    nlinarith [h4, hpa]
+  have hstep : a * (a * a) / (Real.log (N : ℝ)) ^ 2
+      ≤ (N : ℝ) / (p : ℝ) / (Real.log (N : ℝ)) ^ 2 :=
+    div_le_div_of_nonneg_right ha3 hL2.le
+  have hfin := mul_le_mul_of_nonneg_left hstep hε.le
+  simpa only [mul_div_assoc] using hfin
 
-    (deterministic) timeout at whnf, maximum number of heartbeats (1000000) has been reached
-
-即：**把该定理的 `maxHeartbeats` 提到 1,000,000 也不收敛**（整文件 72.3 s 后仍报错）。
-结论：不是「常数慢」，而是 `Real.rpow`（本 fork 用 Cauchy 表示）在目标里出现时，
-`whnf` 展开不终止。⑨ `growthBound_holds` 依赖 ⑧，故一并撤出。
-
-下一步（不再在 Lean 侧碰 `Real.rpow` 的展开）：把 ⑧ 改成**抽象 `a` 的形式**——
-`err_term_ge {N p : ℕ} {ε a : ℝ} (ha : a = N^{1/4}) (hp2 : (p:ℝ) ≤ a) : …`，
-陈述里只出现 `a * (a * a)`（由 `h34 : N^{3/4} = a*(a*a)` 在调用处 `rw`），
-这样 `whnf` 不需要展开任何 `Real.rpow`。 -/
+set_option maxHeartbeats 1000000 in
+/-- ⑨ `GrowthBound`：`z = ⌈N^{1/k}⌉₊`。链条 `growthBound ≤ 512a²L⁴ ≤ ε·a³/L² ≤ errTerm`，
+全程无 `Real.rpow` 原子进入证明体。 -/
+theorem growthBound_holds (ε : ℝ) (hε : 0 < ε) (k : ℝ) (hk : 11.49 ≤ k)
+    (p : ℕ → ℕ) (hp1 : ∀ᶠ N in atTop, 1 ≤ p N)
+    (hp2 : ∀ᶠ N in atTop, (p N : ℝ) ≤ (N : ℝ) ^ (1 / 4 : ℝ)) :
+    GrowthBound ε (fun N => ⌈((N : ℝ) ^ (1 / k))⌉₊) p := by
+  have hk0 : (0 : ℝ) < k := by linarith
+  have hw : (1 : ℝ) / k ≤ 1 / 4 := by
+    rw [div_le_iff₀ hk0]
+    nlinarith
+  have hlim : Tendsto (fun N : ℕ => 512 * ((Real.log (N : ℝ)) ^ 6 / (N : ℝ) ^ (1 / 4 : ℝ)))
+      atTop (nhds 0) := by
+    have h0 : (0 : ℝ) < 1 / 4 := by norm_num
+    have h := (tendsto_log_pow_div_rpow 6 h0).const_mul 512
+    simpa using h
+  have hev : ∀ᶠ N : ℕ in atTop,
+      512 * ((Real.log (N : ℝ)) ^ 6 / (N : ℝ) ^ (1 / 4 : ℝ)) < ε :=
+    hlim.eventually (Iio_mem_nhds hε)
+  filter_upwards [hev, hp1, hp2, eventually_ge_atTop 4] with N h512 hp1N hp2N hN4
+  have hN1 : (1 : ℕ) ≤ N := by omega
+  have hN0R : (0 : ℝ) < (N : ℝ) := by
+    have h : (0 : ℕ) < N := by omega
+    exact_mod_cast h
+  have hN1R : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN1
+  set a : ℝ := (N : ℝ) ^ (1 / 4 : ℝ) with hadef
+  set L : ℝ := Real.log (N : ℝ) with hLdef
+  set z : ℝ := ((⌈((N : ℝ) ^ (1 / k))⌉₊ : ℕ) : ℝ) with hzdef
+  have ha1 : (1 : ℝ) ≤ a := by
+    rw [hadef]
+    exact Real.one_le_rpow hN1R (by norm_num)
+  have ha0 : (0 : ℝ) < a := by linarith
+  have hL1 : (1 : ℝ) ≤ L := by
+    rw [hLdef, Real.le_log_iff_exp_le hN0R]
+    have h3 : (3 : ℝ) ≤ (N : ℝ) := by
+      have h : (3 : ℕ) ≤ N := by omega
+      exact_mod_cast h
+    linarith [Real.exp_one_lt_three]
+  have hL0 : (0 : ℝ) < L := by linarith
+  have hz1 : (1 : ℝ) ≤ z := by
+    rw [hzdef]
+    have hx1 : (1 : ℝ) ≤ (N : ℝ) ^ (1 / k) := Real.one_le_rpow hN1R (by positivity)
+    have hle := Nat.le_ceil ((N : ℝ) ^ (1 / k))
+    have h2 : (1 : ℝ) ≤ ((⌈((N : ℝ) ^ (1 / k))⌉₊ : ℕ) : ℝ) := by
+      calc (1 : ℝ) ≤ (N : ℝ) ^ (1 / k) := hx1
+        _ ≤ ((⌈((N : ℝ) ^ (1 / k))⌉₊ : ℕ) : ℝ) := by exact_mod_cast hle
+    exact h2
+  have hzle : z ≤ 2 * a := by
+    rw [hzdef, hadef]
+    have h1 := ceil_rpow_le_two N hk0 hN1
+    have h2 : (N : ℝ) ^ (1 / k) ≤ (N : ℝ) ^ (1 / 4 : ℝ) :=
+      Real.rpow_le_rpow_of_exponent_le hN1R hw
+    linarith
+  have hlog2 : Real.log 2 ≤ L := by
+    rw [hLdef]
+    exact Real.log_le_log (by norm_num) (by exact_mod_cast (by omega : 2 ≤ N))
+  have hlogz : Real.log z ≤ Real.log 2 + L / 4 := by
+    rw [hzdef, hLdef]
+    have h1 := log_ceil_rpow_le N hk0 hN1
+    have h2 : (1 / k) * Real.log (N : ℝ) ≤ (1 / 4) * Real.log (N : ℝ) := by
+      nlinarith [hL0]
+    linarith
+  have hchain := chain_bound hz1 ha1 hL1 hzle hlog2 hlogz
+  have h512a : 512 * L ^ 6 / a < ε := by
+    rw [mul_div_assoc]
+    exact h512
+  have h512R : 512 * L ^ 6 ≤ ε * a := by
+    have := (div_lt_iff₀ ha0).mp h512a
+    linarith
+  have hfin := final_le_a (le_of_lt hε) hL0 h512R
+  have hfour : a * a * a * a = (N : ℝ) := a_fourth_eq (by omega : 0 < N) hadef
+  have hp2a : ((p N : ℕ) : ℝ) ≤ a := by
+    rw [hadef]
+    exact hp2N
+  have herr := err_term_ge (N := N) (p := p N) (a := a) hε (by omega) hp1N hp2a hfour
+  exact le_trans hchain (le_trans hfin herr)
 
 end Li2026
