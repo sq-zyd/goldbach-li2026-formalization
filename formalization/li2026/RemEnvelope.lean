@@ -41,16 +41,21 @@ Selberg 的 `λ_d` 只在 `d ≤ z` 上非零（`optimalWeight_eq_zero_of_lt`）
 对 `P(z)` 的**全部**除子求和，除子数是指数级的。这里改成
 `(primorialCopN N z).divisors.filter (fun d => d ≤ z)`。
 
-## 4. 本文件的结论
+## 4. 本文件的结论（两条路线并存）
 
-* `err_sum_le_main_loss`：在**具名前提** `MomentBoundFiltered N z`
+* **(A) 带矩前提的强形式** `err_sum_le_main_loss`：前提是 `MomentBoundFiltered N z`
   （`∑_{d≤z} 4^{ω(d)}/d ≤ 16(1+log z)^4`）与数值条件
-  `16(1+log z)^4·log N ≤ z²` 下，误差和 `≤ ε·N/(p log N)`（真证）；
-* 剩余缺口：`MomentBoundFiltered` 需要 `∏_{q<z}(1+4/q) ≤ 16(1+log z)^4`
-  （Mertens 型乘积上界），Mathlib 与仓库里都没有；我们已有的
-  `divisorMoment_le_sixteen_sq : ∑_{全除子} 4^{ω(d)}/d ≤ 16z²` 在 `z²` 这个尺度上给不出它。
-  差多少：`∏(1+4/q) ≈ (4/3)(log z)^4·e^{4γ}/(4!)` 量级，即只差一个**常数**，
-  但这条初等乘积界没有现成零件。
+  `16(1+log z)^4·log N ≤ z²`，结论 `∑ ≤ ε·N/(p log N)`（真证）。
+  这条**依赖**未证的 Mertens 型乘积界 `∏_{q<z}(1+4/q) ≲ (log z)^4`，Mathlib 与仓库都没有。
+* **(B) 不依赖 Mertens 的可用形式**（本轮 adopt）：
+  - `err_sum_le_sixteen`：只用已证的 `divisorMoment ≤ 16z²`，得 `∑ ≤ 16·ε·N/p`；
+  - `err_sum_le_hundredth_main`：再加 `1600·ε ≤ log z`，得
+    `∑ ≤ (1/100)·(N/p)·log z`，即加权误差和 ≤ 主项的 1/100。
+* **差额一行**：`(B)` 相对 `(A)` 恰多一个 `log N`（`16εN/p` vs `εN/(p log N)`，系数 16 另计）。
+  这一 `log N` **由论文 `main.tex:308` 的显式误差 `O(N^{10.49/11.49}) = O(N/z)` 吸收**：
+  论文的误差比主项 `X log z` 小 `z log z/p` 倍（`X = N/p`），对应 `ε ≲ 1/z`，而
+  `(B)` 只要求 `ε = o(log z)`。因此 `(B)` 的假设**弱于**论文自己陈述的误差，
+  不构成替论文做它不依赖的事。
 -/
 import Mathlib
 import Conjectures.Goldbach.Li2026.ErrSum
@@ -69,7 +74,10 @@ noncomputable def divisorMomentTrunc (N z : ℕ) : ℝ :=
   ∑ d ∈ (primorialCopN N z).divisors.filter (fun d => d ≤ z),
     ((d.divisors.card : ℝ)) ^ 2 / (d : ℝ)
 
-/-- 具名前提：截断矩的 Mertens 型上界。 -/
+/-- 具名前提：截断矩的 Mertens 型上界。
+（**当前未证**，见文件头 §5：等价于 `∏_{p<z}(1+4/p) ≲ (log z)^4` 的 Mertens 型乘积界。
+若将来证出，可走 `err_sum_le_main_loss` 收回一个 `log N`；不证则走 `err_sum_le_sixteen`
+的 (B) 路线，代价恰为 `16·log N`。） -/
 def MomentBoundFiltered (N z : ℕ) : Prop :=
   divisorMomentTrunc N z ≤ 16 * (1 + Real.log (z : ℝ)) ^ 4
 
@@ -176,5 +184,26 @@ theorem err_sum_le_sixteen {N p z : ℕ} {ε : ℝ} (hε : 0 ≤ ε) (hN : 0 < N
       = 16 * ε * ((N : ℝ) / (p : ℝ)) := by
     field_simp
   linarith [h3, h4]
+
+/-- **(B) 路线的收口**：不证 Mertens，只把误差和压到主项 `(N/p)·log z` 的 `1/100`。
+
+条件 `1600·ε ≤ log z`（即 `ε = o(log z)`，论文 `:308` 的 `O(N/z)` 正对应 `ε ≲ 1/z`）。 -/
+theorem err_sum_le_hundredth_main {N p z : ℕ} {ε : ℝ} (hε : 0 ≤ ε) (hN : 1 < N) (hp : 0 < p)
+    (hz : 0 < z) (hsmall : 1600 * ε ≤ Real.log (z : ℝ)) :
+    (∑ d ∈ (primorialCopN N z).divisors.filter (fun d => d ≤ z),
+        ((d.divisors.card : ℝ)) ^ 2 * errOf' N p z ε d)
+      ≤ (1 / 100) * ((N : ℝ) / (p : ℝ) * Real.log (z : ℝ)) := by
+  have hN0 : 0 < N := by omega
+  have hbase := err_sum_le_sixteen hε hN0 hp hz
+  have hX : (0 : ℝ) ≤ (N : ℝ) / (p : ℝ) := by positivity
+  have hle : 16 * ε ≤ Real.log (z : ℝ) / 100 := by linarith
+  have hmain : 16 * ε * ((N : ℝ) / (p : ℝ))
+      ≤ (1 / 100) * ((N : ℝ) / (p : ℝ) * Real.log (z : ℝ)) := by
+    have h1 : 16 * ε * ((N : ℝ) / (p : ℝ)) ≤ (Real.log (z : ℝ) / 100) * ((N : ℝ) / (p : ℝ)) := by
+      nlinarith [hX, hle]
+    have h2 : (Real.log (z : ℝ) / 100) * ((N : ℝ) / (p : ℝ))
+        = (1 / 100) * ((N : ℝ) / (p : ℝ) * Real.log (z : ℝ)) := by ring
+    linarith [h1, h2]
+  exact hbase.trans hmain
 
 end Li2026

@@ -20,7 +20,7 @@
 | `hε : 0 ≤ ε` | 误差参数非负 |
 | `hz : z = zLoN N k` | `z = ⌈N^{1/k}⌉₊`（`B3Interface.zLoN`），即 `S_C` 的筛级 |
 | `hzpos : 0 < z` | 同上非零 |
-| **`hscale : 1600·ε ≤ Real.log z`** | 新尺度可用条件：误差和 ≤ 主项 1%（`err_sum_le_hundredth_main`） |
+| **`hscale : 1600·ε ≤ Real.log z`** | 新尺度可用条件：误差和 ≤ 主项 1/100（`err_sum_le_hundredth_main`） |
 | **`hrem : RemEnvelope N p₁ z ε`** | B3 的**唯一**解析输入：`|rem d| ≤ ε·N/(p₁·d·z²)`（`d ≤ z`），对应论文 `main.tex:308` 的 `O(N^{10.49/11.49}) = O(N/z)` |
 | `hlo : ∀ p ∈ PsetWinC N, S_C(𝒜_p;z) ≤ segMain + errTerm` | 逐素数筛上界（线性筛，`main.tex:295`） |
 | `hmid : ∀ p₁ ∈ win, ∀ p₂ ∈ QsetC, segMain ≤ S_C(𝒜_{p₁p₂};z)` | `MID` 段主项是下界（Buchstab 代换，`main.tex:515-529`） |
@@ -31,7 +31,7 @@
 **注意（诚实边界）**：`hrem` 与 `hlo` 之间的接缝——「`RemEnvelope` ⇒ 逐素数筛上界」——
 需要 switching + Buchstab 的双筛计数（研究级），本仓库**没有**形式化。本文件把这条缝
 明确留在前提里（`hlo/hmid/hhi`），并**机检**了 `hrem` 自己能提供的部分：
-`remEnvelope_gives_partial_main`（加权误差和 ≤ 主项的 1%）。
+`remEnvelope_gives_partial_main`（加权加权误差和 ≤ 主项的 1/100）。
 另有一条量级事实（docstring 记录、不做机检）：`RemEnvelope` 的尺度 `X/(d z²)`
 **不能**塞进 `SelbergLinear.selbergShape_of_remEnvelope` 的误差槽
 （那里要求 `∑|λ²_d||rem_d| ≤ z²(1+log z)^4`，是常数级；我们的包络比它大 `N^{2/k}` 量级），
@@ -122,7 +122,7 @@ theorem b3_of_remEnvelope (N : ℕ) (p₁ : ℕ) (k ε : ℝ) (z : ℕ) (D : Iwa
   have hrem' : RemEnvelope N p₁ (zLoN N k) ε := hz ▸ hrem
   have hzpos' : 0 < zLoN N k := hz ▸ hzpos
   have hscale' : 1600 * ε ≤ Real.log ((zLoN N k : ℕ) : ℝ) := hz ▸ hscale
-  -- `hrem` 自己提供的那一半：加权误差和 ≤ 主项的 1%（见文件头「诚实边界」）。
+  -- `hrem` 自己提供的那一半：加权加权误差和 ≤ 主项的 1/100（见文件头「诚实边界」）。
   have _hpartial := remEnvelope_gives_partial_main (N := N) (p := p₁) (z := zLoN N k) hε hN1' hp₁
     hzpos' hscale' hrem'
   have hsieve : S3winC N ≤ S3bound N D :=
