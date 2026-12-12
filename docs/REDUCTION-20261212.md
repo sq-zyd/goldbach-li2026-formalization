@@ -17,12 +17,14 @@ theorem frozen_of_all_premises … :
 | 1 | `S1_lower`：(13) `S₁ ≥ 12.902021·C(N)N/log²N` | `main.tex:385` | 精确展开已证；估计未证 |
 | 2 | `S2_lower`：(14) `S₂ ≥ 6.533916·…` | `main.tex:389` | 同上 |
 | 3 | `B3_rem`：式(15) 的 `O(N/z)` 包络 + `1600ε ≤ log z` | `main.tex:308` | 包络已定义；包络本身未证 |
-| 4 | `B3_segments`：三段筛计数 + 求和↔积分 | `main.tex:295`、`:314` | **LO/HI 已无条件证成**（`SegUpper.lean`），MID 需下界筛（结构性缺口） |
+| 4 | `B3_segments`：三段筛计数 + 求和↔积分 | `main.tex:295`、`:314` | **LO/HI 已撤回**：曾由 `SegUpper` 推出，但其前提 `SieveErrBound` 在平移素数集的真实密度 `1/(q−1)` 下为假，且我们的 `segMain` 比真主项大 `Θ(log N (log z)²)` ⇒ 上界真但无用（见 `lab/b3-numeric-premises.md` §10）；MID 需下界筛（结构性缺口） |
 | 5 | `B4_integral`：(16) 的数值积分 `s3main ≤ 10.436523·e^{−γ}/2` | `main.tex:399-405` | `s3main` 已定义；数值未证（本机 Python 复现到 10.4361） |
 | 6 | `rest`：(19)–(34)，S₄…S₁₅ 的上下界（12 条） | `main.tex:485-570` | 仓库无定义，按上下界分组给出 |
 | 7 | `comb`：l31 的组合 `≤ 4D₁,₂` | `main.tex:291-312`、`:575` | 系数分组已证；组合关系未证 |
 
 `S3_le`（`S3winC ≤ 10.436523·theta`）**不在前提里**——它由 #3+#4+#5 经 `b3_of_remEnvelope` 真推出来。
+
+> 口径说明（2026-12-12 第 68 步）：#4 的「机械层」这一项**已撤回**。`Reduction.lean` 里的桥（`lo_of_side`、`B3Segments_of_side`、`b3_of_remEnvelope`）仍然逐条 `exit 0`，但它们证明的是「若 `SieveErrBound` 成立则 `lo`/`hi` 成立」；`SieveErrBound` 本身在我们的 `ν q = 1/q` 口径下为假（误差侧 `Θ(#𝒜_p)` vs 预算 `Θ(#𝒜_p/log N)`），同时 `segMain` 比真主项大 `Θ(log N (log z)²)`。详见 `lab/b3-numeric-premises.md` §9–§10。
 
 ## 这 7 条之外，我们已证到什么程度
 

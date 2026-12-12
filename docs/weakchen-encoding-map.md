@@ -226,3 +226,28 @@ noncomputable def theta (N : ℕ) : ℝ :=
 
 **缺口定位（一句话）**：从 `1/2` 抬到 `1.9728` 缺的恰好是 **`l21`（`main.tex:167`：Lichtman 2025 定理 2 的推论 `ϑ_{1/500}(N) ≥ 19101/32000 > 1/2`，及 `ϑ₁(t₁,t₂,t₃)`/`ϑ₁(t,1/500,1/500)` 的二元/三元形式）**；连带 `l22`（`main.tex:193`）、`l23`（`main.tex:220`）、`l24`（`main.tex:246`）。不是缺 BV（仓库已证 `bombieriVinogradov_of_siegelWalfisz`）、不是缺线性筛骨架（`siftSum_one_lower` 在，条件于 `BilinearRemProp`）、也不是缺 Selberg 筛（Mathlib 有上界版）。`l21` 不能从 BV「加强」出来：BV 是大筛+特征和，Lichtman 是 GL(n) 密度+数论变换，两条 pipeline 不同族。
 （iii）**保真性缺口（2026-12-12；我们的 `Qset`/`Rset` 未带 `(p₁p₂,N)=1`，父提出的「自动满足」论证经复核不成立）**：`aSet N` 的元素是 `N−p`（素数减出来的差），**不是素数**；若 `q ∣ N` 且 `q` 在窗口内，元素 `a = N−q = q·(N/q−1)` 可能存活——具体 `N = 360000`、`q = 3`（`3 ∣ N`）、窗口 `[N^{1/500}, N^{100/1149}) = [2,4)`（`q=3` 在内）、`a = N−3 = 359997 = 3·11·10909`、`zLo = N^{1/500} ≈ 1.026` 使 `P(zLo) = 1`，且 `11` 与 `N` 互素，故 `S(𝒜_q; zLo)` 与两层次筛都非零。因此「`q ∣ a` 且 `q` 素数 ⇒ `q = p`」只在 `a` 本身是素数时成立，实际不成立。两种读法：(a) 若论文 `S(𝒜;𝒫(N),z)` 的筛集是 `𝒫(N) = {p : (p,N)=1}`（`main.tex:282`），则我们的 `primorialOddR`（所有奇素数 `<z`，`SieveReal.lean`）就已偏离，展开式应对 `Qset`/`Rset` 加 `Nat.Coprime q N` 过滤后重证；(b) 若 `P(z)` 按 `main.tex:286` 对所有奇素数，则论文的 `(p₁p₂,N)=1` 限制只丢掉总量 `O(N^{1/11.49})` 的项，被 `l31` 的 `O(N^{10.49/11.49})`（`main.tex:308`）吸收——论文的和式仅在误差意义下等于展开式。`S3Expansion.lean`/`S1S2Expansion.lean` 证的是**无限制 `Qset`/`Rset` 下的精确恒等式**，不声称等于论文的限制和；此条待裁决（父需在 (a)/(b) 之间定口径）。
+
+### §8 补记（2026-12-12，第 66–67 步）：`SegSide` v1 规格已废弃（不可满足），改为 `SieveErrBound`
+
+机械层的最后一段（`SegUpper.SegSide` ⇒ `Reduction.B3Segments` 的 `lo`/`hi`）此前用两对
+人工上下限表述：`loCoef`（`δ ≤ 1`）与 `loNum`（`z²(1+log z)⁴ ≤ δ`），`hi` 同构。
+**这两条互不相容**：按 `err_d = δ/d`，`hErrSum` 给 `δ ≤ z²(1+log z)⁴/M(z)`（`M(z) = Σ_d 4^{ω(d)}/d
+≈ (log z)⁴`），`hnumeric` 给 `δ ≥ z²(1+log z)⁴ + 1/S`，`z ≥ 2` 即无解 ⇒ `SegSide` v1 内容为空。
+
+v2（`LinkPremises.lean` 文件末）改成**一条**不等式：
+
+```
+SieveErrBound N p z ε : 1/sieveProd N z + Σ_{d | primorialCopN N z} |λ²_d|·|rem d| ≤ errTerm N ε p
+```
+
+`LinkPremises_of_sieveErr`（真推）、`lo_of_sieveErr`、`SegUpper.lo_of_side` / `B3Segments_of_side`
+已全部走这条；`SegSide` 只剩 `loErr` / `hiErr` / `mid` / `numeric` 四个字段。
+
+**但第 67 步的非空性体检发现 v2 在 `ν q = 1/q` 下也不成立**（`lab/b3-numeric-premises.md` §9）：
+`aSet N` 的元素是 `N − q`，对奇素数 `d` 有 `d | a ⟺ q ≡ N (mod d)` ⇒ 真实比例是 `1/(d−1)`
+而不是 `1/d`，于是 `rem_d = #A/(d(d−1))`，`Σ_d |λ²_d|·|rem_d| = Θ(#A)`，而预算
+`errTerm = Θ(#A / log N)`。数值：`N = 10^6`（`z = 4`、`p = 7`）误差和 `2175.67` vs 预算 `5.98`（363 倍）；
+换成 `ν q = 1/(q−1)` 同一算式降到 `1.5`（真实 AP 涨落），预算有 4 倍余量。
+
+⇒ **局部密度是建模决策，待裁决**（改 `ν` 会同时改 `sieveProd`/`segMain`，而它们是 `B3Interface`
+的定义、`S3bound` 的对照物）。三个方案见 `lab/b3-numeric-premises.md` §9.3。
