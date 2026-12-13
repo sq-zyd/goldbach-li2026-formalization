@@ -2,8 +2,16 @@
 
 本目录是把 **Li 2026**（*On Chen's theorem, Goldbach's conjecture and almost prime twins II*）§3–§4 的筛法层形式化到 Lean 4 / Mathlib 的全部文件，**原样拷贝，未改文件名、未改 import**。
 
-**规模**：67 个文件 / 16,458 行 / 843,664 字节（2026-12-13 01:26 实测）。
+**规模**：**79 个文件 / 18,375 行 / 939,907 字节**（2026-12-13 15:30 实测）。
 **纪律**：全部 `sorry`-free；`#print axioms` 覆盖到的定理只依赖 `[propext, Classical.choice, Quot.sound]`；不用 `native_decide`、不用 `interval_cases` 猜点；数值一律写成整数分数（如 `12902021/1000000`）由 `norm_num`/`linarith` 收口。
+
+
+> ## 🔴 项目已暂停（2026-12-13）
+>
+> 平台上的三道题（S₁、S₂、父题 `L-goldbach-weak-chen-unrestricted-complement-mass`）**均已由他人解答并关闭**
+> （`status=proved`，`verified_proof` 已签发）。本目录因此不再以抢分为目标，改为**归档 + 可续**：
+> 已完成什么、缺什么、怎么接上，见 [`docs/PROJECT-HANDOFF-20261213.md`](../../docs/PROJECT-HANDOFF-20261213.md)。
+> 下面内容保留原样，作为当时进度的历史记录。
 
 ---
 
