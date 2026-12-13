@@ -10,7 +10,7 @@
 >
 > 平台上的三道题（S₁、S₂、父题 `L-goldbach-weak-chen-unrestricted-complement-mass`）**均已由他人解答并关闭**
 > （`status=proved`，`verified_proof` 已签发）。本目录因此不再以抢分为目标，改为**归档 + 可续**：
-> 已完成什么、缺什么、怎么接上，见 [`docs/PROJECT-HANDOFF-20261213.md`](../../docs/PROJECT-HANDOFF-20261213.md)。
+> 已完成什么、缺什么、怎么接上，见 [`docs/PROJECT-HANDOFF-20261213.md`](../../docs/status/PROJECT-HANDOFF-20261213.md)。
 > 下面内容保留原样，作为当时进度的历史记录。
 
 ---

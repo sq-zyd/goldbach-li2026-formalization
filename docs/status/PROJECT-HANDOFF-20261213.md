@@ -10,7 +10,7 @@
 
 ## 1 我们交了什么（都可编译、无 sorry）
 
-工程目录 `formalization/li2026/`，**79 个 `.lean`、15,124 行**，全部 `lake env lean` 通过，
+工程目录 `formalization/li2026/`，**79 个 `.lean`、18,375 行（非空 16,158 行）、939,907 字节**，全部 `lake env lean` 通过，
 `#print axioms` 只出现 `propext` / `Classical.choice` / `Quot.sound`。按功能分四组：
 
 **A. 归约骨架（论文 §2–§5 的机器版）**

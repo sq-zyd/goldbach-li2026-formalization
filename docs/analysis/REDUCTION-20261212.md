@@ -26,7 +26,7 @@ theorem frozen_of_all_premises … :
 
 > 口径说明（2026-12-12 第 68 步）：#4 的「机械层」这一项**已撤回**。`Reduction.lean` 里的桥（`lo_of_side`、`B3Segments_of_side`、`b3_of_remEnvelope`）仍然逐条 `exit 0`，但它们证明的是「若 `SieveErrBound` 成立则 `lo`/`hi` 成立」；`SieveErrBound` 本身在我们的 `ν q = 1/q` 口径下为假（误差侧 `Θ(#𝒜_p)` vs 预算 `Θ(#𝒜_p/log N)`），同时 `segMain` 比真主项大 `Θ(log N (log z)²)`。详见 `lab/b3-numeric-premises.md` §9–§10。
 
-**2026-12-12 14:20 更新**：B3 的正确密度上界已落地（[`formalization/li2026/SieveDensity.lean`](../formalization/li2026/SieveDensity.lean)，22 条声明、零 sorry），`LO/HI` 的**上界一半**现在有正确量级；下界一半仍缺（需筛法基础引理 + 显式 Mertens）。原撤回状态不变。
+**2026-12-12 14:20 更新**：B3 的正确密度上界已落地（[`formalization/li2026/SieveDensity.lean`](../../formalization/li2026/SieveDensity.lean)，22 条声明、零 sorry），`LO/HI` 的**上界一半**现在有正确量级；下界一半仍缺（需筛法基础引理 + 显式 Mertens）。原撤回状态不变。
 
 ## 这 7 条之外，我们已证到什么程度
 
