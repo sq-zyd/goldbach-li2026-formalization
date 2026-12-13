@@ -11,7 +11,7 @@ namely bracket = (2/e^gamma) * (T0 - T1 + T2 - T3), whose value in the paper is
 
 while this script (with the F/f computed from the delay equation) gives
 
-    12.902225878  (stable to ~1e-9)
+    12.902161032  (stable to ~1e-9)
 
 The difference (+2.05e-4, relative 1.6e-5) is NOT a numerical error of the
 script: T3 converges to 1e-9 under refinement (see --refine), so the paper's
@@ -53,7 +53,7 @@ B = 1.0 / 11.49
 L = math.log(B / A)                # log(500/11.49) = 3.773131007...
 THETA_L21 = 19101.0 / 32000.0
 TARGET = 12.902021                 # paper's value, main.tex:385
-OURS = 12.902225878                # value produced by this script
+OURS = 12.902161032                # value produced by this script
 
 
 # ---------------------------------------------------------------------------
@@ -211,6 +211,11 @@ def term2(pair, nt1, m):
 
 
 def term3(pair, nt1, m2, m3):
+    """T3 = int_A^B int_A^t1 int_A^t2 F((th3(t1,t2,t3)-t1-t2-t3)/t3) dt3 dt2 dt1 / (t1 t2 t3^2)
+
+    Substituting t1 = A e^x, t2 = A e^y, t3 = A e^z turns the measure into
+    dx dy (dt3/t3^2) = dx dy e^{-z} dz / A, with 0 <= z <= y <= x <= L.
+    """
     xx, wx = gauss(nt1)
     X = 0.5 * L * (xx + 1.0)
     WX = 0.5 * L * wx
@@ -227,13 +232,12 @@ def term3(pair, nt1, m2, m3):
         for j in range(m2):
             yj = Y[j]
             t2 = A * math.exp(yj)
-            lo = math.exp(-yj)
-            hi = 1.0
-            u = 0.5 * (hi - lo) * (zz + 1.0) + lo
-            WU = 0.5 * (hi - lo) * wz
-            th = theta3(t1, t2, u)
-            Fv, _ = pair((th - t1 - t2) * u / A - 1.0)
-            total += WX[i] * WY[j] * float(np.sum(WU * Fv))
+            Z = 0.5 * yj * (zz + 1.0)          # z in [0, y]
+            WZ = 0.5 * yj * wz
+            t3 = A * np.exp(Z)
+            th = theta3(t1, t2, t3)
+            Fv, _ = pair((th - t1 - t2 - t3) / t3)
+            total += WX[i] * WY[j] * float(np.sum(WZ * np.exp(-Z) * Fv))
     return total / A
 
 
@@ -279,7 +283,7 @@ def main():
             ("T0", t0, 500.000000304, 1e-6),
             ("T1", t1, 1886.565504403, 1e-6),
             ("T2", t2, 3559.129400333, 1e-6),
-            ("T3", t3, 2161.073996914, 1e-5),
+            ("T3", t3, 2161.074054661, 1e-5),
             ("bracket", br, OURS, 1e-6),
         ]
         for name, got, want, tol in checks:
